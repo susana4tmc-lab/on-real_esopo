@@ -209,6 +209,7 @@
       <div class="filtros">
         <div class="filtro"><label>Agrupamento</label><select id="q-agrup"><option value="">Todos</option></select></div>
         <div class="filtro"><label>Escola</label><select id="q-escola"><option value="">Todas</option></select></div>
+        <div class="filtro"><label>Público</label><select id="q-publico" onchange="filtrar('quiz')"><option value="">Alunos</option><option value="EE">Encarregados de educação (EE)</option><option value="TODOS">Todos</option></select></div>
         <div class="filtro"><label>Modo</label><select id="q-modo" onchange="filtrar('quiz')"><option value="">Todos</option><option value="INDIVIDUAL">Individual</option><option value="COLETIVO">Coletivo</option></select></div>
         <div class="filtro"><label>Data início</label><input type="date" id="q-d1"></div>
         <div class="filtro"><label>Data fim</label><input type="date" id="q-d2"></div>
@@ -232,6 +233,11 @@
           <p style="font-size:.72rem;font-weight:700;color:var(--cinza);margin-bottom:8px;">Situações SEM pressão — % que reconheceu correctamente a ausência de pressão</p>
           <div id="q-barras-sem"></div>
         </div>
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--borda)">
+          <p style="font-size:.72rem;font-weight:700;color:var(--roxo);margin-bottom:8px;">Manobras do filme — reconhecimento de cada manobra (% de vezes que foi assinalada quando estava presente na fala)</p>
+          <div id="q-barras-filme"></div>
+          <p id="q-nota-filme" style="font-size:.7rem;color:var(--cinza);margin-top:6px;line-height:1.4"></p>
+        </div>
       </div>
       <div class="tabela-wrap">
         <div class="tabela-header"><h2>Quiz Radar — Descodifica a Pressão</h2><button class="export-btn" onclick="exportar('quiz')">⬇ Exportar Excel</button></div>
@@ -242,6 +248,7 @@
     <div class="painel" id="painel-cha">
       <div class="filtros">
         <div class="filtro"><label>Agrupamento</label><select id="c-agrup"><option value="">Todos</option></select></div>
+        <div class="filtro"><label>Público</label><select id="c-publico" onchange="filtrar('cha')"><option value="">Alunos</option><option value="EE">Encarregados de educação (EE)</option><option value="TODOS">Todos</option></select></div>
         <div class="filtro"><label>Turma</label><input type="text" id="c-turma" placeholder="Ex: 8ºA"></div>
         <div class="filtro"><label>Momento</label>
           <select id="c-momento">
@@ -286,7 +293,7 @@ async function carregarDados() {
       const lista = await r.json();
       if (!Array.isArray(lista)) throw new Error('Resposta inesperada');
       dados[nome] = lista;
-      filtrado[nome] = [...lista];
+      filtrado[nome] = aplicarPublico([...lista], nome[0]);
       popularSelects(nome);
       renderizar(nome);
     } catch(e) {
@@ -318,6 +325,78 @@ function mudarPainel(nome, btn) {
 // Quiz Radar: registo coletivo = tem nome/grupo preenchido; individual = nome vazio.
 function ehColetivo(d) { return !!(d.nome || '').trim(); }
 const QUIZ_N = 21;
+
+// ── Público: alunos vs encarregados de educação ──
+// As sessões com pais registam a turma como «EE». Por defeito, todos os painéis mostram só alunos;
+// nos painéis do Quiz Radar e da Cena do Chá, o filtro «Público» permite ver os pais à parte.
+const ehEE = r => normTurma(r.turma) === 'EE';
+function publicoDe(p) { const el = document.getElementById(p + '-publico'); return el ? el.value : ''; }
+function aplicarPublico(lista, p) {
+  const pub = publicoDe(p);
+  if (pub === 'EE') return lista.filter(ehEE);
+  if (pub === 'TODOS') return lista;
+  return lista.filter(r => !ehEE(r));
+}
+// Pais: cada sessão com pais conta à parte (agrupamento + data), porque são pessoas diferentes em cada sessão.
+// Por sessão, conta o maior n.º registado: Cena do Chá (n.º presentes), quiz coletivo (n.º presentes)
+// ou n.º de registos individuais do quiz (1.ª vez de cada telemóvel).
+function paisPorSessao(cha, quiz) {
+  const s = {};
+  const k = (r, data) => [r.agrupamento || '', data].join('|').toUpperCase();
+  cha.filter(ehEE).forEach(r => { const c = k(r, r.data_sessao || (r.created_at || '').slice(0,10)); s[c] = Math.max(s[c] || 0, nAl(r)); });
+  const ind = {};
+  quiz.filter(ehEE).filter(r => !ehRepeticao(r)).forEach(r => {
+    const c = k(r, (r.criado_em || '').slice(0,10));
+    if (ehColetivo(r)) s[c] = Math.max(s[c] || 0, nAl(r)); else ind[c] = (ind[c] || 0) + 1;
+  });
+  Object.entries(ind).forEach(([c, n]) => { s[c] = Math.max(s[c] || 0, n); });
+  const v = Object.values(s);
+  return { total: v.reduce((a, b) => a + b, 0), sessoes: v.length };
+}
+function cartaoPais(x) {
+  return `<div class="ind-card"><div class="num">${x.total}</div><div class="label">Encarregados de educação (${x.sessoes} sess${x.sessoes !== 1 ? 'ões' : 'ão'} com pais)</div></div>`;
+}
+
+// ── Quiz Radar: família de cada pergunta para a análise (Taxonomia v9) ──
+// No quiz, as duas primeiras perguntas têm a etiqueta «Grooming», que não é uma família da taxonomia.
+// Pergunta 2 (gaslighting + inversão da culpa): as duas manobras são de Distorção cognitiva.
+// Pergunta 1 (love bombing + criação de dívida + minimização): mistura três famílias; fica fora das barras
+// por família e é lida manobra a manobra no painel «Manobras do filme». O quiz não muda; só a análise.
+const FAM_P1 = 'Manobras do filme (P1: love bombing, dívida, minimização)';
+const FAM_GROOM_ANTIGO = 'Grooming (registo sem detalhe das opções)';
+const FORA_DAS_BARRAS = [FAM_P1, FAM_GROOM_ANTIGO];
+function famQuiz(v) {
+  const f = v.familia || '';
+  if (f !== 'Grooming') return f;
+  if (!Array.isArray(v.opcoes_corretas)) return FAM_GROOM_ANTIGO;
+  const cor = v.opcoes_corretas.join('|');
+  if (/gaslighting/i.test(cor) && /invers[ãa]o da culpa/i.test(cor) && !/love\s*bombing/i.test(cor)) return 'Distorção cognitiva';
+  return FAM_P1;
+}
+const ehSemPressao = f => /^sem press[ãa]o$/i.test(f || '');
+// Reconhecimento de cada manobra do filme: % de vezes que a opção foi assinalada quando era uma resposta certa.
+const MANOBRAS_FILME_QUIZ = [
+  ['Love bombing',      /love\s*bombing/i],
+  ['Criação de dívida', /cria[çc][ãa]o de d[íi]vida/i],
+  ['Gaslighting',       /gaslighting/i],
+  ['Inversão da culpa', /invers[ãa]o da culpa/i],
+  ['Ataque de caráter', /ataque de car[áa]ter/i],
+];
+function manobrasFilme(lista) {
+  const acc = MANOBRAS_FILME_QUIZ.map(([nome]) => ({ nome, n: 0, ok: 0 }));
+  let semDetalhe = 0;
+  lista.forEach(r => {
+    if (!r.respostas || typeof r.respostas !== 'object') return;
+    Object.values(r.respostas).forEach(v => {
+      if (!Array.isArray(v.opcoes_corretas)) { if (v.familia === 'Grooming') semDetalhe++; return; }
+      const sel = Array.isArray(v.opcoes_selecionadas) ? v.opcoes_selecionadas : [];
+      MANOBRAS_FILME_QUIZ.forEach(([, re], i) => {
+        if (v.opcoes_corretas.some(o => re.test(o))) { acc[i].n++; if (sel.some(o => re.test(o))) acc[i].ok++; }
+      });
+    });
+  });
+  return { itens: acc.map(a => ({ ...a, pct: a.n ? Math.round(a.ok / a.n * 100) : null })), semDetalhe };
+}
 // Tentativa: 1 (ou vazio) = quiz feito na sessão; 2 ou mais = repetição no mesmo telemóvel, fora da sessão
 function tentativaDe(r) { return parseInt(r.tentativa) || 1; }
 const ehRepeticao = r => tentativaDe(r) > 1; // n.º de perguntas do Quiz Radar; registos com menos foram terminados a meio
@@ -350,14 +429,15 @@ function filtrar(nome) {
     if (modo === 'INDIVIDUAL' &&  ehColetivo(d)) return false;
     return true;
   });
+  filtrado[nome] = aplicarPublico(filtrado[nome], p);
   renderizar(nome);
 }
 
 function limpar(nome) {
   const p = nome[0];
-  ['agrup','escola','turma','momento','modo','d1','d2'].forEach(s => { const el = document.getElementById(p+'-'+s); if(el) el.value=''; });
+  ['agrup','escola','turma','momento','modo','publico','d1','d2'].forEach(s => { const el = document.getElementById(p+'-'+s); if(el) el.value=''; });
   if (nome === 'grelhas') document.getElementById('g-sessao').value = '';
-  filtrado[nome] = [...dados[nome]];
+  filtrado[nome] = aplicarPublico([...dados[nome]], p);
   renderizar(nome);
 }
 
@@ -387,7 +467,7 @@ const MANOBRAS_CHA = [
 function barras(containerId, items, cor, maxWidth) {
   const el = document.getElementById(containerId);
   if (!el || !items.length) return;
-  const max = items[0].pct;
+  const max = Math.max(...items.map(i => i.pct)); // o maior da lista (nas «menos reconhecidas» a lista vem do menor para o maior)
   el.innerHTML = items.map(item => `
     <div class="barra-item">
       <div class="barra-label" title="${item.label}">${item.label}</div>
@@ -462,12 +542,14 @@ function cartaoAlunos(a, rotulo) {
   return `<div class="ind-card"><div class="num">${a.total}</div><div class="label">${rotulo} (${a.turmas} turma${a.turmas !== 1 ? 's' : ''}${nota})</div></div>`;
 }
 function renderAlunosTotal() {
-  const g = alunosPorTurma(dados.grelhas, kEsc, nAl);
-  const f = alunosPorTurma([...dados.assertivas, ...dados.frases], kEsc, nAl);
+  // Os registos de encarregados de educação (turma EE) não contam como alunos: têm contador próprio.
+  const semEE = l => l.filter(r => !ehEE(r));
+  const g = alunosPorTurma(semEE(dados.grelhas), kEsc, nAl);
+  const f = alunosPorTurma(semEE([...dados.assertivas, ...dados.frases]), kEsc, nAl);
   // 3.º Ciclo e Secundário: Cena do Chá + Quiz Radar, pela mesma turma (agrupamento + turma)
   const t3 = {};
-  dados.cha.forEach(r => { const k = kAgr(r); t3[k] = Math.max(t3[k] || 0, nAl(r)); });
-  const q = alunosQuiz(dados.quiz);
+  semEE(dados.cha).forEach(r => { const k = kAgr(r); t3[k] = Math.max(t3[k] || 0, nAl(r)); });
+  const q = alunosQuiz(semEE(dados.quiz));
   Object.entries(q).forEach(([k, v]) => { t3[k] = Math.max(t3[k] || 0, v.col, v.ind); });
   const v3 = Object.values(t3);
   const c3 = { total: v3.reduce((a, b) => a + b, 0), turmas: v3.length, semN: v3.filter(v => !v).length };
@@ -476,7 +558,10 @@ function renderAlunosTotal() {
   document.getElementById('alunos-total').innerHTML =
     `<b style="color:var(--roxo); font-size:1.1rem">${tot} alunos abrangidos pelo projeto</b>` +
     ` &nbsp;·&nbsp; 1.º Ciclo: ${g.total} (${g.turmas} turmas) &nbsp;·&nbsp; 2.º Ciclo: ${f.total} (${f.turmas} turmas) &nbsp;·&nbsp; 3.º Ciclo e Secundário: ${c3.total} (${c3.turmas} turmas)` +
-    (sem ? `<br><span style="color:var(--cinza); font-size:.85rem">${sem} turma${sem > 1 ? 's' : ''} sem n.º de alunos registado (sessões anteriores ao campo) — não entram no total.</span>` : '');
+    (sem ? `<br><span style="color:var(--cinza); font-size:.85rem">${sem} turma${sem > 1 ? 's' : ''} sem n.º de alunos registado (sessões anteriores ao campo) — não entram no total.</span>` : '') +
+    (() => { const pa = paisPorSessao(dados.cha, dados.quiz); return pa.sessoes
+      ? `<br><b style="color:var(--roxo)">${pa.total} encarregados de educação</b> em ${pa.sessoes} sess${pa.sessoes !== 1 ? 'ões' : 'ão'} com pais <span style="color:var(--cinza); font-size:.85rem">(turma EE; não contam como alunos)</span>`
+      : ''; })();
 }
 
 function renderGrelhas() {
@@ -714,14 +799,18 @@ function renderQuiz() {
   d.forEach(r => {
     if (!r.respostas || typeof r.respostas !== 'object') return;
     Object.values(r.respostas).forEach(v => {
-      const fam = v.familia || '';
-      if (fam === 'Sem pressão' || fam === 'sem pressão') {
+      const fam = famQuiz(v);
+      if (ehSemPressao(fam)) {
         semPressaoTotal[fam] = (semPressaoTotal[fam]||0) + 1;
         if (v.correto) { semPressaoAcertos[fam] = (semPressaoAcertos[fam]||0) + 1; totalEsp++; }
         countEsp++;
       } else if (fam) {
-        famTotal[fam] = (famTotal[fam]||0) + 1;
-        if (v.correto) { famAcertos[fam] = (famAcertos[fam]||0) + 1; totalSens++; }
+        // A pergunta 1 conta na sensibilidade geral, mas não nas barras por família (ver famQuiz)
+        if (!FORA_DAS_BARRAS.includes(fam)) {
+          famTotal[fam] = (famTotal[fam]||0) + 1;
+          if (v.correto) famAcertos[fam] = (famAcertos[fam]||0) + 1;
+        }
+        if (v.correto) totalSens++;
         countSens++;
       }
     });
@@ -733,7 +822,8 @@ function renderQuiz() {
 
   document.getElementById('q-ind').innerHTML = `
     <div class="ind-card"><div class="num">${n}</div><div class="label">Registos (individuais + coletivos)</div></div>
-    ${(() => { const q = alunosQuiz(d); const v = Object.values(q); return cartaoAlunos({ total: v.reduce((a, x) => a + Math.max(x.col, x.ind), 0), turmas: v.length, semN: v.filter(x => !x.col && !x.ind).length }, 'Alunos abrangidos'); })()}
+    ${publicoDe('q') !== 'EE' ? (() => { const q = alunosQuiz(d.filter(r => !ehEE(r))); const v = Object.values(q); return cartaoAlunos({ total: v.reduce((a, x) => a + Math.max(x.col, x.ind), 0), turmas: v.length, semN: v.filter(x => !x.col && !x.ind).length }, 'Alunos abrangidos'); })() : ''}
+    ${publicoDe('q') !== '' ? cartaoPais(paisPorSessao([], d)) : ''}
     <div class="ind-card"><div class="num">${mediaPct}%</div><div class="label">Pontuação média geral</div></div>
     <div class="ind-card verde"><div class="num">${sens}%</div><div class="label">Sensibilidade — reconheceram pressão quando havia</div></div>
     <div class="ind-card verde"><div class="num">${esp}%</div><div class="label">Especificidade — reconheceram ausência de pressão</div></div>
@@ -760,14 +850,32 @@ function renderQuiz() {
     if (semArr.length > 0) barras('q-barras-sem', semArr, 'verde');
   }
 
+  // Manobras do filme, uma a uma (escala fixa: 100% = 120 px)
+  const mf = manobrasFilme(d);
+  const elF = document.getElementById('q-barras-filme');
+  if (elF) {
+    const com = mf.itens.filter(x => x.n);
+    elF.innerHTML = com.length ? com.map(x => `
+      <div class="barra-item">
+        <div class="barra-label" title="${x.nome}">${x.nome} <span style="color:var(--cinza)">(${x.ok} de ${x.n})</span></div>
+        <div class="barra-row">
+          <div class="barra-fill ${x.pct >= 70 ? 'verde' : 'vermelho'}" style="width:${Math.max(4, x.pct * 1.2)}px"></div>
+          <span class="barra-pct" style="color:var(--${x.pct >= 70 ? 'verde' : 'vermelho'})">${x.pct}%</span>
+        </div>
+      </div>`).join('') : '<div class="sem-dados" style="padding:8px 0">Sem respostas com detalhe das opções.</div>';
+    document.getElementById('q-nota-filme').innerHTML =
+      'A pergunta 2 (gaslighting e inversão da culpa) conta na família Distorção cognitiva. A pergunta 1 (love bombing, criação de dívida e minimização) mistura três famílias: fica fora das barras por família e é lida aqui, manobra a manobra. Verde = assinalada em 70% ou mais das vezes.' +
+      (mf.semDetalhe ? ` ${mf.semDetalhe} resposta${mf.semDetalhe > 1 ? 's' : ''} antiga${mf.semDetalhe > 1 ? 's' : ''} sem detalhe das opções não entra${mf.semDetalhe > 1 ? 'm' : ''} neste painel.` : '');
+  }
+
   if (!dTodos.length) { document.getElementById('q-tabela').innerHTML = '<div class="sem-dados">Sem dados.</div>'; return; }
   const linhas = dTodos.map(r => {
     const pct = r.total ? Math.round((r.pontuacao/r.total)*100) : 0;
     let erros = '', acertos = '';
     if (r.respostas && typeof r.respostas === 'object') {
       const vals = Object.values(r.respostas);
-      erros   = vals.filter(v=>!v.correto && v.familia !== 'Sem pressão').map(v=>v.familia||'').filter(Boolean).join(', ');
-      acertos = vals.filter(v=> v.correto && v.familia !== 'Sem pressão').map(v=>v.familia||'').filter(Boolean).join(', ');
+      erros   = vals.filter(v=>!v.correto && !ehSemPressao(v.familia)).map(famQuiz).filter(Boolean).join(', ');
+      acertos = vals.filter(v=> v.correto && !ehSemPressao(v.familia)).map(famQuiz).filter(Boolean).join(', ');
     }
     return `<tr>
       <td>${(r.criado_em||'').slice(0,10)}</td>
@@ -797,7 +905,8 @@ function renderCha() {
 
   document.getElementById('c-ind').innerHTML = `
     <div class="ind-card"><div class="num">${n}</div><div class="label">Registos</div></div>
-    ${cartaoAlunos(alunosPorTurma(d, kAgr, nAl), 'Alunos abrangidos')}
+    ${publicoDe('c') !== 'EE' ? cartaoAlunos(alunosPorTurma(d.filter(r => !ehEE(r)), kAgr, nAl), 'Alunos abrangidos') : ''}
+    ${publicoDe('c') !== '' ? cartaoPais(paisPorSessao(d, [])) : ''}
     <div class="ind-card"><div class="num">${mediaPre}</div><div class="label">Média identificadas — pré</div></div>
     <div class="ind-card verde"><div class="num">${mediaPos}</div><div class="label">Média identificadas — pós</div></div>
     <div class="ind-card ${ganho>0?'verde':(ganho<0?'vermelho':'')}"><div class="num">${ganho>0?'+':''}${ganho}</div><div class="label">Ganho médio (pós − pré)</div></div>`;
@@ -995,9 +1104,9 @@ function exportar(nome) {
       let erros='', acertos='', semPressaoPct='';
       if (d.respostas && typeof d.respostas === 'object') {
         const vals = Object.values(d.respostas);
-        acertos = vals.filter(v=>v.correto && v.familia!=='Sem pressão').map(v=>v.familia||'').filter(Boolean).join('; ');
-        erros   = vals.filter(v=>!v.correto && v.familia!=='Sem pressão').map(v=>v.familia||'').filter(Boolean).join('; ');
-        const semT = vals.filter(v=>v.familia==='Sem pressão');
+        acertos = vals.filter(v=>v.correto && !ehSemPressao(v.familia)).map(famQuiz).filter(Boolean).join('; ');
+        erros   = vals.filter(v=>!v.correto && !ehSemPressao(v.familia)).map(famQuiz).filter(Boolean).join('; ');
+        const semT = vals.filter(v=>ehSemPressao(v.familia));
         const semC = semT.filter(v=>v.correto);
         semPressaoPct = semT.length ? Math.round(semC.length/semT.length*100)+'%' : '';
       }
@@ -1013,11 +1122,14 @@ function exportar(nome) {
       lista.forEach(r => {
         if (!r.respostas || typeof r.respostas !== 'object') return;
         Object.values(r.respostas).forEach(v => {
-          const fam = v.familia||'';
-          if (fam === 'Sem pressão') { cntEsp++; if (v.correto) totEsp++; }
+          const fam = famQuiz(v);
+          if (ehSemPressao(fam)) { cntEsp++; if (v.correto) totEsp++; }
           else if (fam) {
-            famT[fam]=(famT[fam]||0)+1; cntSens++;
-            if (v.correto) { famA[fam]=(famA[fam]||0)+1; totSens++; }
+            cntSens++; if (v.correto) totSens++;
+            if (!FORA_DAS_BARRAS.includes(fam)) {
+              famT[fam]=(famT[fam]||0)+1;
+              if (v.correto) famA[fam]=(famA[fam]||0)+1;
+            }
           }
         });
       });
@@ -1048,6 +1160,16 @@ function exportar(nome) {
       [],
       ['Família de pressão — % de acerto', 'Individual', 'Coletivo', 'Todos'],
       ...familias.map(f => [f, ind.fam(f), col.fam(f), tod.fam(f)]),
+      ['Nota: a pergunta 2 do quiz (etiqueta «Grooming») conta em Distorção cognitiva; a pergunta 1 mistura três famílias e é lida manobra a manobra abaixo.'],
+      [],
+      ['Manobra do filme — % de vezes assinalada quando estava presente', 'Individual', 'Coletivo', 'Todos'],
+      ...(() => {
+        const mi = manobrasFilme(quizPrim.filter(r => !ehColetivo(r))).itens;
+        const mc = manobrasFilme(quizPrim.filter(r =>  ehColetivo(r))).itens;
+        const mt = manobrasFilme(quizPrim).itens;
+        const fmt = x => x.n ? x.pct : '';
+        return mt.map((x, i) => [x.nome + ' (n=' + x.n + ')', fmt(mi[i]), fmt(mc[i]), fmt(x)]);
+      })(),
       [],
       ['Repetições fora da sessão (não entram nos indicadores)', filtrado.quiz.filter(ehRepeticao).length, '', ''],
       ['Nota: a coluna "Todos" mistura respostas de alunos com respostas de turma; para análise, usar as colunas separadas. Os indicadores usam só a 1.ª vez que cada telemóvel fez o quiz; as repetições aparecem na folha principal, assinaladas na coluna Tentativa.'],
