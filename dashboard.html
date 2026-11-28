@@ -668,13 +668,14 @@ function resumoSessao(r) {
 const pctDe = x => x.n ? Math.round(x.ok / x.n * 100) : '';
 // Todas as respostas, uma por linha (inclui treino e repetições) — para análise posterior
 function linhasRespostas(lista) {
-  const out = [['Data','Agrupamento','Escola','Turma','Facilitador','Bloco','N.º na sessão','Frase','Tipo','Classificação escolhida','Correto','Categoria (aplicação)','Família (Taxonomia v9)']];
+  const out = [['Data','Agrupamento','Escola','Turma','Facilitador','Bloco','N.º na sessão','Frase','Tipo','Classificação escolhida','Correto','Categoria (aplicação)','Família (Taxonomia v9)','Escolheu «Aqui não há pressão» (Módulo 1)']];
   lista.filter(temRespostas).forEach(r => r.respostas.forEach((it, i) => out.push([
     (r.criado_em||'').slice(0,10), r.agrupamento, r.escola, r.turma, r.facilitador,
     { monitorizacao:'Monitorização', treino:'Treino', repeticao:'Repetição (só erros)' }[blocoDe(it)],
     i + 1, it.frase, it.tipo ? (TIPO_FRASE[it.tipo] || it.tipo) : 'Pressão',
     it.escolhido ? (TIPO_FRASE[it.escolhido] || it.escolhido) : '',
-    it.correto ? 'Sim' : 'Não', it.familia || '', it.familia ? famsRef(it).join(' + ') : ''
+    it.correto ? 'Sim' : 'Não', it.familia || '', it.familia ? famsRef(it).join(' + ') : '',
+    'sem_pressao' in it ? (it.sem_pressao ? 'Sim' : 'Não') : ''
   ])));
   return out;
 }
@@ -713,7 +714,6 @@ function renderAssertivas() {
   const d = filtrado.assertivas;
   const n = d.length;
   const mediaC = n ? Math.round(d.reduce((s,r)=>s+(r.certas||0),0)/n*10)/10 : 0;
-  const mediaXP = n ? Math.round(d.reduce((s,r)=>s+(r.xp||0),0)/n) : 0;
   const escolas = new Set(d.map(r=>r.escola).filter(Boolean)).size;
 
   const famA = statsPor(d, 'familia_ref', it => it.tipo !== 'respeito');
@@ -723,7 +723,6 @@ function renderAssertivas() {
     <div class="ind-card"><div class="num">${n}</div><div class="label">Sessões registadas</div></div>
     ${cartaoAlunos(alunosPorTurma(d, kEsc, nAl), 'Alunos abrangidos')}
     <div class="ind-card verde"><div class="num">${mediaC}</div><div class="label">Média de respostas certas</div></div>
-    <div class="ind-card amarelo"><div class="num">${mediaXP}</div><div class="label">XP médio por sessão</div></div>
     <div class="ind-card"><div class="num">${escolas}</div><div class="label">Escolas</div></div>
     <div class="ind-card vermelho"><div class="num">${pctOuTraco(recA.pressao)}</div><div class="label">Pressão reconhecida (não escolheram «Aqui não há pressão»)</div></div>
     <div class="ind-card verde"><div class="num">${pctOuTraco(recA.respeito)}</div><div class="label">Respeitadoras reconhecidas («Aqui não há pressão»)</div></div>`;
@@ -746,12 +745,12 @@ function renderAssertivas() {
       <td>${(r.criado_em||'').slice(0,10)}</td>
       <td>${r.agrupamento||''}</td><td>${r.escola||''}</td><td>${r.turma||''}</td>
       <td>${r.facilitador||''}</td>
-      <td>${r.certas||0}/${r.total||0}</td><td>${r.xp||0}</td>
+      <td>${r.certas||0}/${r.total||0}</td>
       <td style="max-width:200px;font-size:.75rem">${tipos}</td>
       <td style="max-width:200px;font-size:.75rem">${emos}</td></tr>`;
   }).join('');
   document.getElementById('a-tabela').innerHTML = `<div class="tabela-scroll"><table>
-    <thead><tr><th>Data</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Facilitador</th><th>Certas/Total</th><th>XP</th><th>Tipos encontrados</th><th>Emoções</th></tr></thead>
+    <thead><tr><th>Data</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Facilitador</th><th>Certas/Total</th><th>Tipos encontrados</th><th>Emoções</th></tr></thead>
     <tbody>${linhas}</tbody></table></div>`;
 }
 
@@ -1033,10 +1032,10 @@ function exportar(nome) {
     XLSX.utils.book_append_sheet(wb, ws2_g, 'Indicadores');
 
   } else if (nome === 'assertivas') {
-    rows = [['Data','Agrupamento','Escola','Turma','Facilitador','Alunos presentes','Certas','Total','Bloco completo (17 frases)','XP','Tipos Reconhecidos','Emoções']];
+    rows = [['Data','Agrupamento','Escola','Turma','Facilitador','Alunos presentes','Certas','Total','Frases no bloco de avaliação','Tipos Reconhecidos','Emoções']];
     filtrado.assertivas.forEach(d => rows.push([
       (d.criado_em||'').slice(0,10), d.agrupamento, d.escola, d.turma, d.facilitador, d.n_alunos || '',
-      d.certas, d.total, temRespostas(d) ? (resumoSessao(d).monitorizacao.n >= 17 ? 'Sim' : 'Não') : '', d.xp,
+      d.certas, d.total, temRespostas(d) ? resumoSessao(d).monitorizacao.n : '',
       Array.isArray(d.tipos_pressao) ? d.tipos_pressao.join('; ') : '',
       d.emocoes ? Object.entries(d.emocoes).map(([e,c])=>`${e}(${c})`).join('; ') : ''
     ]));
@@ -1054,7 +1053,6 @@ function exportar(nome) {
       ['N.º sessões com registo detalhado (por frase)', d_a.filter(temRespostas).length],
       ['N.º escolas', new Set(d_a.map(r=>r.escola).filter(Boolean)).size],
       ['Média de respostas certas', n_a ? Math.round(d_a.reduce((s,r)=>s+(r.certas||0),0)/n_a*10)/10 : 0],
-      ['XP médio por sessão', n_a ? Math.round(d_a.reduce((s,r)=>s+(r.xp||0),0)/n_a) : 0],
       ['Pressão reconhecida no bloco de avaliação (%; n frases)', recA_x.pressao.n ? Math.round(recA_x.pressao.ok/recA_x.pressao.n*100) + '% (n=' + recA_x.pressao.n + ')' : '—'],
       ['Respeitadoras reconhecidas no bloco de avaliação (%; n frases)', recA_x.respeito.n ? Math.round(recA_x.respeito.ok/recA_x.respeito.n*100) + '% (n=' + recA_x.respeito.n + ')' : '—'],
       [],
