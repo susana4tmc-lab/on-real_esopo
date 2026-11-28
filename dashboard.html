@@ -695,6 +695,19 @@ function statsPor(lista, chave, filtroItem) {
     .sort((a, b) => b.pct - a.pct);
 }
 const TIPO_FRASE = { pressao: 'Pressão', engano: 'Duvidosa', respeito: 'Respeitadora' };
+// Módulo 1 (desde 28/11/2026): reconhecimento de pressão no bloco de avaliação.
+// Pressão reconhecida = não escolheram «Aqui não há pressão»; respeitadora reconhecida = escolheram-na.
+function reconhecimentoM1(lista) {
+  const z = { pressao:{n:0,ok:0}, respeito:{n:0,ok:0} };
+  lista.filter(temRespostas).forEach(r => r.respostas.forEach(it => {
+    if (blocoDe(it) !== 'monitorizacao' || !('sem_pressao' in it)) return;
+    const t = it.tipo === 'respeito' ? 'respeito' : 'pressao';
+    z[t].n++;
+    if (t === 'respeito' ? it.correto : !it.sem_pressao) z[t].ok++;
+  }));
+  return z;
+}
+const pctOuTraco = x => x.n ? Math.round(x.ok / x.n * 100) + '%' : '—';
 
 function renderAssertivas() {
   const d = filtrado.assertivas;
@@ -703,14 +716,17 @@ function renderAssertivas() {
   const mediaXP = n ? Math.round(d.reduce((s,r)=>s+(r.xp||0),0)/n) : 0;
   const escolas = new Set(d.map(r=>r.escola).filter(Boolean)).size;
 
-  const famA = statsPor(d, 'familia_ref');
+  const famA = statsPor(d, 'familia_ref', it => it.tipo !== 'respeito');
+  const recA = reconhecimentoM1(d);
   const nDet = d.filter(temRespostas).length;
   document.getElementById('a-ind').innerHTML = `
     <div class="ind-card"><div class="num">${n}</div><div class="label">Sessões registadas</div></div>
     ${cartaoAlunos(alunosPorTurma(d, kEsc, nAl), 'Alunos abrangidos')}
     <div class="ind-card verde"><div class="num">${mediaC}</div><div class="label">Média de respostas certas</div></div>
     <div class="ind-card amarelo"><div class="num">${mediaXP}</div><div class="label">XP médio por sessão</div></div>
-    <div class="ind-card"><div class="num">${escolas}</div><div class="label">Escolas</div></div>`;
+    <div class="ind-card"><div class="num">${escolas}</div><div class="label">Escolas</div></div>
+    <div class="ind-card vermelho"><div class="num">${pctOuTraco(recA.pressao)}</div><div class="label">Pressão reconhecida (não escolheram «Aqui não há pressão»)</div></div>
+    <div class="ind-card verde"><div class="num">${pctOuTraco(recA.respeito)}</div><div class="label">Respeitadoras reconhecidas («Aqui não há pressão»)</div></div>`;
 
   const barA = document.getElementById('a-barras');
   if (famA.length) {
@@ -1029,8 +1045,9 @@ function exportar(nome) {
     // Aba 2 — Indicadores
     const d_a = filtrado.assertivas;
     const n_a = d_a.length;
-    const famA_x = statsPor(d_a, 'familia_ref');
-    const catA_x = statsPor(d_a, 'familia');
+    const famA_x = statsPor(d_a, 'familia_ref', it => it.tipo !== 'respeito');
+    const catA_x = statsPor(d_a, 'familia', it => it.tipo !== 'respeito');
+    const recA_x = reconhecimentoM1(d_a);
     const rows2_a = [
       ['Indicador', 'Valor'],
       ['N.º sessões registadas', n_a],
@@ -1038,6 +1055,8 @@ function exportar(nome) {
       ['N.º escolas', new Set(d_a.map(r=>r.escola).filter(Boolean)).size],
       ['Média de respostas certas', n_a ? Math.round(d_a.reduce((s,r)=>s+(r.certas||0),0)/n_a*10)/10 : 0],
       ['XP médio por sessão', n_a ? Math.round(d_a.reduce((s,r)=>s+(r.xp||0),0)/n_a) : 0],
+      ['Pressão reconhecida no bloco de avaliação (%; n frases)', recA_x.pressao.n ? Math.round(recA_x.pressao.ok/recA_x.pressao.n*100) + '% (n=' + recA_x.pressao.n + ')' : '—'],
+      ['Respeitadoras reconhecidas no bloco de avaliação (%; n frases)', recA_x.respeito.n ? Math.round(recA_x.respeito.ok/recA_x.respeito.n*100) + '% (n=' + recA_x.respeito.n + ')' : '—'],
       [],
       ['Família (Taxonomia ON-RE@L v9)', 'N.º frases apresentadas', 'Resposta assertiva escolhida', '% acerto'],
       ...famA_x.map(f => [f.label, f.n, f.ok, f.pct]),
