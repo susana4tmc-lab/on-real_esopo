@@ -464,6 +464,15 @@ const MANOBRAS_CHA = [
 ];
 
 // ── BARRAS ────────────────────────────────────────────────────
+// Divide as famílias pelo resultado (não pela posição): verde ≥ 50%, vermelho < 50%; mostra todas.
+const LIMIAR_BARRAS = 50;
+function barrasDivididas(prefixo, items) {
+  const verdes = items.filter(i => i.pct >= LIMIAR_BARRAS).sort((a,b) => b.pct - a.pct);
+  const verms  = items.filter(i => i.pct <  LIMIAR_BARRAS).sort((a,b) => a.pct - b.pct);
+  const vazio = (id, txt) => { const el = document.getElementById(id); if (el) el.innerHTML = `<p style="font-size:.8rem;color:var(--cinza,#666)">${txt}</p>`; };
+  if (verdes.length) barras(prefixo + '-verde', verdes, 'verde'); else vazio(prefixo + '-verde', 'Nenhuma família com ' + LIMIAR_BARRAS + '% ou mais');
+  if (verms.length)  barras(prefixo + '-verm',  verms,  'vermelho'); else vazio(prefixo + '-verm', 'Nenhuma família abaixo de ' + LIMIAR_BARRAS + '%');
+}
 function barras(containerId, items, cor, maxWidth) {
   const el = document.getElementById(containerId);
   if (!el || !items.length) return;
@@ -707,8 +716,7 @@ function renderAssertivas() {
     barA.style.display = 'block';
     barA.querySelector('h3').textContent = `Famílias da taxonomia — escolha da resposta assertiva (${nDet} sessões com registo detalhado)`;
     const lab = f => ({ label: `${f.label} (n=${f.n})`, pct: f.pct });
-    barras('a-barras-verde', famA.slice(0,5).map(lab), 'verde');
-    barras('a-barras-verm', [...famA].reverse().slice(0,5).map(lab), 'vermelho');
+    barrasDivididas('a-barras', famA.map(lab));
   } else {
     barA.style.display = 'none';
   }
@@ -758,8 +766,7 @@ function renderFrases() {
     barF.style.display = 'block';
     barF.querySelector('h3').textContent = `Famílias da taxonomia — reconhecimento (${nDetF} sessões com registo detalhado)`;
     const lab = f => ({ label: `${f.label} (n=${f.n})`, pct: f.pct });
-    barras('f-barras-verde', famF.slice(0,5).map(lab), 'verde');
-    barras('f-barras-verm', [...famF].reverse().slice(0,5).map(lab), 'vermelho');
+    barrasDivididas('f-barras', famF.map(lab));
   } else {
     barF.style.display = 'none';
   }
@@ -839,8 +846,7 @@ function renderQuiz() {
       pct: Math.round((famAcertos[f]||0)/total*100)
     })).sort((a,b) => b.pct - a.pct);
 
-    barras('q-barras-verde', famArr.slice(0,5), 'verde');
-    barras('q-barras-verm', [...famArr].reverse().slice(0,5), 'vermelho');
+    barrasDivididas('q-barras', famArr);
 
     // Sem pressão
     const semArr = Object.entries(semPressaoTotal).map(([f, total]) => ({
