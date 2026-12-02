@@ -914,6 +914,36 @@ function renderQuiz() {
 }
 
 // ── CENA DO CHÁ ───────────────────────────────────────────────
+// Junta cada registo pós ao registo pré da mesma sessão (mesmo agrupamento e turma; mesma data
+// ou, se não houver, o pré mais próximo anterior ainda livre) e calcula, por sessão:
+// novas no pós (no pós e não no pré), total reconhecido (pré ou pós) e não repetidas no pós
+// (no pré e não no pós). Complementam o ganho (pós − pré), que não muda.
+function paresCha(pre, pos) {
+  const dataDe = r => r.data_sessao || (r.created_at || '').slice(0, 10);
+  const chave = r => (r.agrupamento || '') + '|' + (r.turma || '');
+  const usados = new Set(), pares = [];
+  pos.forEach(p => {
+    const cands = pre.filter(r => !usados.has(r) && chave(r) === chave(p) && dataDe(r) <= dataDe(p));
+    if (!cands.length) return;
+    const mesmaData = cands.filter(r => dataDe(r) === dataDe(p));
+    const escolhido = (mesmaData.length ? mesmaData : cands).sort((a, b) => dataDe(b).localeCompare(dataDe(a)))[0];
+    usados.add(escolhido);
+    pares.push([escolhido, p]);
+  });
+  return pares;
+}
+function indicadoresPares(pares) {
+  if (!pares.length) return null;
+  let novas = 0, total = 0, naoRep = 0;
+  pares.forEach(([a, b]) => MANOBRAS_CHA.forEach(([k]) => {
+    if (b[k] && !a[k]) novas++;
+    if (a[k] || b[k]) total++;
+    if (a[k] && !b[k]) naoRep++;
+  }));
+  const m = x => Math.round(x / pares.length * 10) / 10;
+  return { n: pares.length, novas: m(novas), total: m(total), naoRep: m(naoRep) };
+}
+
 function renderCha() {
   const d = filtrado.cha;
   const n = d.length;
@@ -931,6 +961,15 @@ function renderCha() {
     <div class="ind-card"><div class="num">${mediaPre}</div><div class="label">Média identificadas — pré</div></div>
     <div class="ind-card verde"><div class="num">${mediaPos}</div><div class="label">Média identificadas — pós</div></div>
     <div class="ind-card ${ganho>0?'verde':(ganho<0?'vermelho':'')}"><div class="num">${ganho>0?'+':''}${ganho}</div><div class="label">Ganho médio (pós − pré)</div></div>`;
+
+  const ip = indicadoresPares(paresCha(pre, pos));
+  if (ip) {
+    const sess = ip.n === 1 ? '1 sessão com pré e pós' : ip.n + ' sessões com pré e pós';
+    document.getElementById('c-ind').innerHTML += `
+    <div class="ind-card verde"><div class="num">${ip.novas}</div><div class="label">Manobras novas no pós (${sess})</div></div>
+    <div class="ind-card"><div class="num">${ip.total}<span style="font-size:.9rem;color:var(--cinza)"> de ${MANOBRAS_CHA.length}</span></div><div class="label">Total reconhecido — pré ou pós (${sess})</div></div>
+    <div class="ind-card"><div class="num">${ip.naoRep}</div><div class="label">Nomeadas no pré e não repetidas no pós (${sess})</div></div>`;
+  }
 
   if (n > 0 && (pre.length || pos.length)) {
     document.getElementById('c-barras').style.display = 'block';
@@ -1274,6 +1313,12 @@ function exportar(nome) {
       ['Média identificadas — pré (1.ª exibição)', mediaPre_c],
       ['Média identificadas — pós (2.ª exibição)', mediaPos_c],
       ['Ganho médio (pós − pré)', Math.round((mediaPos_c-mediaPre_c)*10)/10],
+      ...(() => { const ip = indicadoresPares(paresCha(pre_c, pos_c)); return ip ? [
+        ['Sessões com pré e pós', ip.n],
+        ['Média de manobras novas no pós (no pós e não no pré)', ip.novas],
+        ['Média do total reconhecido (pré ou pós), de ' + MANOBRAS_CHA.length, ip.total],
+        ['Média de nomeadas no pré e não repetidas no pós', ip.naoRep],
+      ] : [['Sessões com pré e pós', 0]]; })(),
       [],
       ['Manobra', '% turmas — pré', '% turmas — pós'],
       ...MANOBRAS_CHA.map(([key,label]) => [
