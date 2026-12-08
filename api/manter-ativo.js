@@ -1,8 +1,10 @@
-// Mantém o projeto Supabase ativo (o plano gratuito suspende projetos sem atividade durante 7 dias).
-// É chamado automaticamente pelo Vercel uma vez por dia (ver vercel.json).
-// Faz uma consulta mínima à base de dados e não devolve dados nenhuns.
+// Mantém o projeto Supabase ativo (o plano gratuito pausa projetos com pouca atividade durante 7 dias).
+// É chamado automaticamente pelo Vercel duas vezes por dia (ver vercel.json).
+// Faz uma consulta mínima a cada tabela do projeto e não devolve dados nenhuns.
+// Há uma segunda via, independente do Vercel: .github/workflows/manter-supabase-ativo.yml
 
 const SUPA = 'https://mpqxovtheecoqbermucw.supabase.co';
+const TABELAS = ['grelhas', 'fazedor_assertivas', 'fazedor_frases', 'quiz_radar', 'cena_cha_nomeacao'];
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -18,10 +20,15 @@ export default async function handler(req, res) {
   const headers = { apikey: chave };
   if (chave.startsWith('eyJ')) headers.Authorization = 'Bearer ' + chave;
 
-  try {
-    const r = await fetch(SUPA + '/rest/v1/grelhas?select=id&limit=1', { headers });
-    return res.status(r.ok ? 200 : 502).json({ ok: r.ok, quando: new Date().toISOString() });
-  } catch (e) {
-    return res.status(502).json({ ok: false, erro: 'Sem ligação ao Supabase' });
-  }
+  const resultado = {};
+  await Promise.all(TABELAS.map(async (t) => {
+    try {
+      const r = await fetch(`${SUPA}/rest/v1/${t}?select=*&limit=1`, { headers });
+      resultado[t] = r.status;
+    } catch (e) {
+      resultado[t] = 'sem ligação';
+    }
+  }));
+  const ok = Object.values(resultado).some((s) => s === 200);
+  return res.status(ok ? 200 : 502).json({ ok, tabelas: resultado, quando: new Date().toISOString() });
 }

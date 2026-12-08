@@ -1,0 +1,32 @@
+# Segunda via para manter o projeto Supabase do ON-RE@L ativo, independente do Vercel.
+# Corre todos os dias e faz uma consulta mínima a cada tabela (com a chave pública que as aplicações já usam).
+# Se falhar, o GitHub envia um e-mail à dona do repositório.
+# Pode ser corrido à mão em: Actions → Manter o Supabase ativo → Run workflow.
+
+name: Manter o Supabase ativo
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+    - cron: '17 17 * * *'
+  workflow_dispatch:
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar as tabelas do ON-RE@L
+        env:
+          SUPA: https://mpqxovtheecoqbermucw.supabase.co
+          CHAVE: sb_publishable_KjsZpTVoyV1J5I2371siYg_sSMjRnaQ
+        run: |
+          certas=0
+          for t in grelhas fazedor_assertivas fazedor_frases quiz_radar cena_cha_nomeacao; do
+            c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+                  -H "apikey: $CHAVE" -H "Authorization: Bearer $CHAVE" \
+                  "$SUPA/rest/v1/$t?select=*&limit=1")
+            echo "$t: $c"
+            [ "$c" = "200" ] && certas=$((certas+1))
+          done
+          echo "Tabelas que responderam: $certas de 5"
+          [ "$certas" -gt 0 ]
