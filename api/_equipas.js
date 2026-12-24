@@ -51,6 +51,13 @@ export const chaveAgr = (t) => String(t || '').normalize('NFD').replace(/[\u0300
 
 export class Aviso extends Error {}
 
+// Como a equipa conheceu o projeto. A DGS pede quantas vieram pela divulgação das Boas Práticas.
+export const ORIGENS = ['boas-praticas', 'encontro', 'colega', 'coordenacao', 'outra'];
+export function validaOrigem(o) {
+  if (!ORIGENS.includes(o)) throw new Aviso('Escolham uma das respostas.');
+  return o;
+}
+
 export async function validaFormulario(link, id) {
   const t = String(link || '').trim();
   if (!t) throw new Aviso('Falta o link do formulário.');

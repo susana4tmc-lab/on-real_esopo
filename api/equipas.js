@@ -1,5 +1,5 @@
 // Gestão das equipas. Só para a coordenação: protegido pelo login do Dashboard (ver middleware.js).
-import { quemPede, supa, procura, cifra, novaSenha, paraId, validaFormulario, validaEscolas, agrupamentoLivre, responde, Aviso, COORDENACAO } from './_equipas.js';
+import { quemPede, supa, procura, cifra, novaSenha, paraId, validaFormulario, validaEscolas, validaOrigem, agrupamentoLivre, responde, Aviso, COORDENACAO } from './_equipas.js';
 
 const mostra = ({ senha, ...e }) => ({ ...e, tem_senha: !!senha });
 
@@ -30,6 +30,7 @@ export default function handler(req, res) {
       return res.status(200).json({ equipa: await muda({ escolas }) });
     }
     if (e.id === COORDENACAO) throw new Aviso('A equipa da coordenação não pode ser alterada aqui.');
+    if (acao === 'origem') return res.status(200).json({ equipa: await muda({ origem: validaOrigem(d.origem) }) });
     if (acao === 'senha') { const senha = novaSenha(); return res.status(200).json({ equipa: await muda({ senha: cifra(senha) }), senha }); }
     if (acao === 'ativa') return res.status(200).json({ equipa: await muda({ ativa: d.ativa === true }) });
     if (acao === 'apagar') {

@@ -104,6 +104,9 @@
   .eq .ac { display: flex; gap: 8px; flex-wrap: wrap; }
   .eq .ac button { padding: 8px 14px; border: 1.5px solid var(--borda); border-radius: 8px; background: white; color: var(--roxo); font: 700 .82rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
   .eq .ac .perigo { color: var(--vermelho); }
+  #eq-origem { background: white; border: 1px solid var(--borda); border-left: 6px solid var(--roxo); border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; }
+  #eq-origem b { color: var(--roxo); font-size: 1.3rem; } #eq-origem small { display: block; color: var(--cinza); margin-top: 4px; font-size: .85rem; }
+  .eq select { font: inherit; font-size: .9rem; padding: 5px; border: 1.5px solid var(--borda); border-radius: 8px; max-width: 100%; background: white; color: inherit; }
   #ed .ag { border: 1px solid var(--borda); border-radius: 10px; padding: 12px; margin: 12px 0; }
   #ed label { display: block; font-size: .8rem; font-weight: 700; color: var(--cinza); margin: 6px 0 4px; }
   #ed input, #ed textarea { width: 100%; border: 1.5px solid var(--borda); border-radius: 8px; padding: 9px; font: 1rem 'Segoe UI', system-ui, sans-serif; }
@@ -317,6 +320,7 @@
   <main id="p-equipas" hidden>
     <form class="nova" id="nova"><label>Nome da nova equipa<input id="nova-nome" maxlength="80" placeholder="ex.: UCC Odivelas" autocomplete="off" required></label><button class="filtrar-btn">+ Adicionar equipa</button></form>
     <p id="eq-erro" class="eq-erro" role="alert" hidden></p>
+    <div id="eq-origem" hidden></div>
     <div id="eq-lista" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
   </main>
   <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p><b>Três passos:</b> 1. o nome do agrupamento; 2. cada escola; 3. as turmas, com o nome que a escola lhes dá. No fim, «Guardar».<br>Nas sessões, escola e turma passam a escolher-se numa lista.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
@@ -576,7 +580,17 @@ async function carregarEquipas() {
     renderEquipas(); aplicarEquipa();
   } catch (e) { $e('eq-lista').innerHTML = '<div class="sem-dados">' + esc(e.message) + '</div>'; }
 }
+const ORIGENS = { 'boas-praticas': 'Divulgação das Boas Práticas (DGS)', encontro: 'Congresso, encontro ou formação', colega: 'Colega ou outra equipa', coordenacao: 'Contacto da equipa ON-RE@L', outra: 'Outra forma' };
+// Indicador pedido pela DGS: quantas equipas chegaram pela divulgação das Boas Práticas.
+function renderOrigem() {
+  const L = equipas.filter(e => e.id !== 'loures'), cx = $e('eq-origem');
+  cx.hidden = !L.some(e => 'origem' in e); if (cx.hidden) return;
+  const n = k => L.filter(e => (e.origem || '') === k).length, falta = n('');
+  cx.innerHTML = `<b>${n('boas-praticas')}</b> ${n('boas-praticas') === 1 ? 'equipa veio' : 'equipas vieram'} pela divulgação das Boas Práticas (DGS), em ${L.length}`
+    + `<small>${Object.entries(ORIGENS).slice(1).map(([k, t]) => t + ': ' + n(k)).join(' · ')}${falta ? ' · Por responder: ' + falta : ''}</small>`;
+}
 function renderEquipas() {
+  renderOrigem();
   $e('eq-lista').className = '';
   $e('eq-lista').innerHTML = equipas.map(e => {
     const n = (todos.interesse || []).filter(d => equipaDe(d) === e.id).length, eu = e.id === 'loures';
@@ -585,6 +599,7 @@ function renderEquipas() {
       <ul>${eu ? '' : `<li>Login: <b>${e.id}</b></li>`}
       <li>${e.formulario ? `✅ Formulário dos pais ligado · <a href="${e.formulario}" target="_blank" rel="noopener">abrir</a>` : '⚠️ Ainda sem formulário dos pais: não consegue copiar os e-mails'}</li>
       <li>${ag ? '🏫 ' + ag : '⚠️ Ainda sem agrupamentos'}</li>
+      ${eu || !('origem' in e) ? '' : `<li><label>🧭 Conheceu o projeto por: <select data-origem><option value="" disabled${e.origem ? '' : ' selected'}>Ainda não respondeu</option>${Object.entries(ORIGENS).map(([k, t]) => `<option value="${k}"${e.origem === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></li>`}
       <li>👨‍👩‍👧 Registos de interesse dos pais: <b>${n}</b></li></ul>
       ${eu ? '<div class="ac"><button data-a="editar">✏️ Escolas</button></div>' : `<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="senha">🔑 Nova palavra-passe</button><button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>${e.ativa ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
   }).join('');
@@ -618,6 +633,12 @@ $e('nova').onsubmit = async ev => {
   ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; erroEquipas();
   try { const d = await pedirEquipas({ acao: 'criar', nome: $e('nova-nome').value }); $e('nova-nome').value = ''; mostrarCredenciais(d.equipa, d.senha); await carregarEquipas(); }
   catch (x) { erroEquipas(x.message); } finally { b.disabled = false; }
+};
+$e('eq-lista').onchange = async ev => {
+  const s = ev.target.closest('select[data-origem]'); if (!s) return;
+  erroEquipas(); s.disabled = true;
+  try { await pedirEquipas({ acao: 'origem', id: s.closest('.eq').dataset.id, origem: s.value }); } catch (x) { erroEquipas(x.message); }
+  await carregarEquipas();
 };
 $e('eq-lista').onclick = async ev => {
   const b = ev.target.closest('button[data-a]'); if (!b) return;
