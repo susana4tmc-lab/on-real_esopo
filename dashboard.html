@@ -123,12 +123,12 @@
 
 <div class="dash" id="dashboard">
   <header>
-    <div><h1>ON-RE@L · Gestão do projeto</h1><p>Dados de todas as ferramentas e equipas do projeto</p></div>
+    <div><h1 id="d-tit">ON-RE@L · Gestão do projeto</h1><p id="d-sub">Dados de todas as ferramentas e equipas do projeto</p></div>
     <nav class="gestao" aria-label="Gestão do projeto"><a class="volta" href="https://portal-on-real.vercel.app/">← Voltar ao portal</a><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button></nav>
   </header>
 
   <main id="p-dash">
-    <div class="filtros"><div class="filtro"><label for="i-equipa">Equipa</label><select id="i-equipa" onchange="aplicarEquipa()"><option value="">Todas as equipas</option></select></div><p style="font-size:.82rem;color:var(--cinza);flex:1;min-width:220px">Aplica-se a todos os separadores e aos ficheiros Excel.</p></div>
+    <div class="filtros" id="d-equipa"><div class="filtro"><label for="i-equipa">Equipa</label><select id="i-equipa" onchange="aplicarEquipa()"><option value="">Todas as equipas</option></select></div><p style="font-size:.82rem;color:var(--cinza);flex:1;min-width:220px">Aplica-se a todos os separadores e aos ficheiros Excel.</p></div>
     <div id="alunos-total" style="background:white; border:1px solid var(--borda); border-left:6px solid var(--roxo); border-radius:12px; padding:14px 18px; margin-bottom:16px; font-size:.95rem"></div>
     <div class="proj-tabs">
       <button class="proj-tab active" onclick="mudarPainel('grelhas',this)">📋 Contos, Capas e Carapaças</button>
@@ -507,7 +507,7 @@ const SESSAO_MAIL = { raposa:'A Raposa e o Corvo', nome:'O Nome Secreto', fazedo
 // Sem equipa = e-mails enviados antes de haver equipas: contam como Loures.
 const equipaDe = d => d.equipa || 'loures';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let equipas = [];
+let equipas = []; let ehEquipa = false; // login de uma equipa, e não da coordenação
 // Nas sessões, a equipa é a dona do agrupamento. «Outro» e vazio só existiam em Loures.
 const chaveAgr = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
 function equipaDoRegisto(nome, r) {
@@ -590,7 +590,7 @@ function renderEquipas() {
 }
 function mostrarCredenciais(e, senha) {
   $e('cred-t').textContent = 'Acesso da equipa ' + e.nome;
-  $e('cred-msg').textContent = `Acesso ao Portal ON-RE@L\n\nPortal: https://portal-on-real.vercel.app/\nLogin: ${e.id}\nPalavra-passe: ${senha}\n\nAo entrar pela primeira vez, abram «A minha equipa» e liguem o vosso formulário e as vossas escolas.\nEste acesso é só da vossa equipa: não o partilhem com outras.`;
+  $e('cred-msg').textContent = `Acesso ao Portal ON-RE@L\n\nPortal: https://portal-on-real.vercel.app/\nLogin: ${e.id}\nPalavra-passe: ${senha}\n\nAo entrar pela primeira vez, abram «A minha equipa» e liguem o vosso formulário e as vossas escolas.\nCom o mesmo login, «Os nossos dados» abre o Dashboard com as sessões das vossas escolas.\nEste acesso é só da vossa equipa: não o partilhem com outras.`;
   $e('cred').showModal();
 }
 function poeAgr(a) {
@@ -757,7 +757,7 @@ function renderAlunosTotal() {
   const tot = g.total + f.total + c3.total;
   const sem = g.semN + f.semN + c3.semN;
   document.getElementById('alunos-total').innerHTML =
-    `<b style="color:var(--roxo); font-size:1.1rem">${tot} alunos abrangidos pelo projeto</b>` +
+    `<b style="color:var(--roxo); font-size:1.1rem">${tot} alunos abrangidos ${ehEquipa ? 'pela equipa' : 'pelo projeto'}</b>` +
     ` &nbsp;·&nbsp; 1.º Ciclo: ${g.total} (${g.turmas} turmas) &nbsp;·&nbsp; 2.º Ciclo: ${f.total} (${f.turmas} turmas) &nbsp;·&nbsp; 3.º Ciclo e Secundário: ${c3.total} (${c3.turmas} turmas)` +
     (sem ? `<br><span style="color:var(--cinza); font-size:.85rem">${sem} turma${sem > 1 ? 's' : ''} sem n.º de alunos registado (sessões anteriores ao campo) — não entram no total.</span>` : '') +
     (() => { const pa = paisPorSessao(dados.cha, dados.quiz); return pa.sessoes
@@ -1532,7 +1532,18 @@ function exportar(nome) {
   XLSX.writeFile(wb, so ? filename.replace(/(\.xlsx)$/, '_' + (so === '?' ? 'sem-equipa' : so) + '$1') : filename);
 }
 
-carregarTodos().then(carregarEquipas);
+// A coordenação vê tudo. Uma equipa vê só os dados das suas escolas: a separação é feita no servidor (api/dados.js).
+(async () => {
+  let eu = {};
+  try { const r = await fetch('/api/dados?tabela=eu', { credentials: 'same-origin' }); if (!r.ok) throw 0; eu = await r.json(); }
+  catch (e) { $e('d-equipa').hidden = $e('g-equipas').hidden = true; $e('alunos-total').textContent = 'Não foi possível confirmar o login. Atualiza a página.'; return; }
+  if (!eu.equipa) return carregarTodos().then(carregarEquipas);
+  equipas = [eu.equipa]; ehEquipa = true;
+  $e('d-tit').textContent = 'ON-RE@L · ' + eu.equipa.nome; $e('d-sub').textContent = 'Dados das sessões nas escolas desta equipa'; document.title = 'ON-RE@L · Dados da equipa';
+  $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-dash').hidden = true; $e('p-equipas').remove();
+  $e('i-equipa').innerHTML = '<option value="' + esc(eu.equipa.id) + '" selected></option>'; // o nome da equipa vai nos ficheiros Excel
+  await carregarTodos(); aplicarEquipa();
+})();
 </script>
 </body>
 </html>

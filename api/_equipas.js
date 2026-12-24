@@ -33,6 +33,22 @@ export function novaSenha() {
 export const paraId = (nome) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
 
+// Quem fez o pedido: a coordenação (vê tudo), uma equipa ativa, ou ninguém.
+export async function quemPede(auth = '') {
+  if (!auth.startsWith('Basic ')) return null;
+  const par = Buffer.from(auth.slice(6), 'base64').toString('utf8'), i = par.indexOf(':');
+  if (i < 0) return null;
+  const user = par.slice(0, i).trim(), pass = par.slice(i + 1), limpa = (t) => t.trim().replace(/^["']|["']$/g, '');
+  for (const p of limpa(process.env.PORTAL_USERS || '').split(',')) {
+    const k = p.indexOf(':');
+    if (k > 0 && limpa(p.slice(0, k)) === user && limpa(p.slice(k + 1)) === pass && pass) return { coordenacao: true };
+  }
+  const e = await procura(user.toLowerCase());
+  return e?.ativa && confere(pass.trim(), e.senha) ? { equipa: e } : null;
+}
+// O mesmo agrupamento escrito com ou sem acentos é o mesmo (igual ao Dashboard).
+export const chaveAgr = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+
 export class Aviso extends Error {}
 
 export async function validaFormulario(link, id) {
@@ -89,7 +105,7 @@ export function validaEscolas(lista) {
 export async function agrupamentoLivre(escolas, id) {
   const outras = (await supa('?select=id,escolas')).filter((e) => e.id !== id);
   for (const { agrupamento } of escolas)
-    if (outras.some((e) => (e.escolas || []).some((a) => a.agrupamento === agrupamento)))
+    if (outras.some((e) => (e.escolas || []).some((a) => chaveAgr(a.agrupamento) === chaveAgr(agrupamento))))
       throw new Aviso('O agrupamento «' + agrupamento + '» já está noutra equipa. Fala com a coordenação do ON-RE@L.');
 }
 export const responde = (res, f) => f().catch((e) => e instanceof Aviso

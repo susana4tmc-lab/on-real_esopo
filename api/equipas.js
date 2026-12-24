@@ -1,11 +1,12 @@
 // Gestão das equipas. Só para a coordenação: protegido pelo login do Dashboard (ver middleware.js).
-import { supa, procura, cifra, novaSenha, paraId, validaFormulario, validaEscolas, agrupamentoLivre, responde, Aviso, COORDENACAO } from './_equipas.js';
+import { quemPede, supa, procura, cifra, novaSenha, paraId, validaFormulario, validaEscolas, agrupamentoLivre, responde, Aviso, COORDENACAO } from './_equipas.js';
 
 const mostra = ({ senha, ...e }) => ({ ...e, tem_senha: !!senha });
 
 export default function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   return responde(res, async () => {
+    if (!(await quemPede(req.headers.authorization))?.coordenacao) return res.status(403).json({ erro: 'Só para a coordenação.' });
     if (req.method === 'GET') return res.status(200).json((await supa('?select=*&order=criado_em.asc')).map(mostra));
     // O cabeçalho próprio impede que outro site faça pedidos com o login guardado no navegador.
     if (req.method !== 'POST' || req.headers['x-onreal'] !== '1') return res.status(405).json({ erro: 'Pedido não permitido' });
