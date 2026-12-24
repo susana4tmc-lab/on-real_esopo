@@ -55,6 +55,11 @@
     margin-top: 2px;
   }
 
+  /* Voltar ao portal (só quando se vem do portal) */
+  #voltar-portal { display: block; padding: 13px 24px; background: white; color: var(--roxo); font-weight: 700; font-size: .95rem; text-decoration: none; border-bottom: 1px solid var(--borda); }
+  #voltar-portal[hidden] { display: none; }
+  #voltar-portal:hover { background: var(--roxo-c); }
+
   /* TABS */
   .tabs {
     display: flex;
@@ -408,6 +413,8 @@
   <h1>ON-RE@L · Grelha de Observação</h1>
   <p>Instrumento de avaliação colectiva — 1.º Ano</p>
 </header>
+
+<a id="voltar-portal" href="https://portal-on-real.vercel.app/#ciclo1" hidden>← Voltar ao portal</a>
 
 <div class="tabs">
   <button class="tab-btn active" onclick="mudarSessao('s1', this)">
@@ -956,8 +963,23 @@ function mudarSessao(id, btn) {
 }
 
 // ── EXPORTAR ──────────────────────────────────────────────────
-// O portal abre a grelha já na sessão certa: #raposa (Sessão 1) ou #nome-secreto (Sessão 2).
-if (location.hash === '#nome-secreto') mudarSessao('s2', document.querySelectorAll('.tab-btn')[1]);
+// Cada botão do portal abre só a sua grelha: #raposa (Sessão 1) ou #nome-secreto (Sessão 2).
+// Sem nada no endereço, aparecem os dois separadores, como antes.
+const soSessao = {'#raposa': 0, '#nome-secreto': 1}[location.hash];
+if (soSessao !== undefined) {
+  document.getElementById('voltar-portal').hidden = false;
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    if (i === soSessao) { mudarSessao(i ? 's2' : 's1', b); b.disabled = true; b.style.cursor = 'default'; }
+    else b.style.display = 'none';
+  });
+}
+
+// Ao sair da página com respostas por enviar, o navegador pergunta primeiro.
+addEventListener('beforeunload', ev => {
+  const porEnviar = ['s1', 's2'].some(s => !envioGrelha[s].enviado &&
+    [...document.querySelectorAll('#' + s + ' .num-val')].some(n => n.textContent.trim() !== '0'));
+  if (porEnviar) { ev.preventDefault(); ev.returnValue = ''; }
+});
 
 function dadosSessao(sess) {
   const prefix = sess + '-';
