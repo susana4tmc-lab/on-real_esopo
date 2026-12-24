@@ -104,6 +104,12 @@
   .eq .ac { display: flex; gap: 8px; flex-wrap: wrap; }
   .eq .ac button { padding: 8px 14px; border: 1.5px solid var(--borda); border-radius: 8px; background: white; color: var(--roxo); font: 700 .82rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
   .eq .ac .perigo { color: var(--vermelho); }
+  .cxg { background: white; border: 1px solid var(--borda); border-radius: 12px; padding: 20px 22px; margin-bottom: 16px; }
+  .cxg h2 { color: var(--roxo); font-size: 1.2rem; margin-bottom: 10px; } .cxg h3 { font-size: 1rem; margin: 16px 0 8px; } .cxg p { margin: 8px 0; line-height: 1.5; }
+  .cxg label { display: block; font-size: .85rem; font-weight: 700; color: var(--cinza); margin: 8px 0; }
+  .cxg input, .cxg select, .cxg textarea { display: block; width: 100%; margin-top: 4px; padding: 9px; border: 1.5px solid var(--borda); border-radius: 8px; background: white; color: #1a1a2e; font: 1rem/1.45 'Segoe UI', system-ui, sans-serif; }
+  .gr { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; align-items: end; } .gr4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  #re-ver { max-width: 860px; } #re-ver h2 { font-size: 1.5rem; } #re-ver h3 { color: var(--roxo); font-size: 1.15rem; margin: 24px 0 8px; } #re-ver h4 { margin: 16px 0 6px; color: #2d3a84; } #re-ver .sub { color: var(--cinza); } #re-ver .n { text-align: left; } #re-ver .tot td { font-weight: 700; background: #f1edf7; } #re-ver .falta { background: #fff3d6; color: #5b3b00; padding: 10px 14px; border-radius: 8px; }
   #eq-origem { background: white; border: 1px solid var(--borda); border-left: 6px solid var(--roxo); border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; }
   #eq-origem b { color: var(--roxo); font-size: 1.3rem; } #eq-origem small { display: block; color: var(--cinza); margin-top: 4px; font-size: .85rem; }
   .eq select { font: inherit; font-size: .9rem; padding: 5px; border: 1.5px solid var(--borda); border-radius: 8px; max-width: 100%; background: white; color: inherit; }
@@ -127,7 +133,7 @@
 <div class="dash" id="dashboard">
   <header>
     <div><h1 id="d-tit">ON-RE@L · Gestão do projeto</h1><p id="d-sub">Dados de todas as ferramentas e equipas do projeto</p></div>
-    <nav class="gestao" aria-label="Gestão do projeto"><a class="volta" href="https://portal-on-real.vercel.app/">← Voltar ao portal</a><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button></nav>
+    <nav class="gestao" aria-label="Gestão do projeto"><a class="volta" href="https://portal-on-real.vercel.app/">← Voltar ao portal</a><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button><button type="button" id="g-form">🎓 Formações</button><button type="button" id="g-rel">📄 Relatório</button></nav>
   </header>
 
   <main id="p-dash">
@@ -322,6 +328,21 @@
     <p id="eq-erro" class="eq-erro" role="alert" hidden></p>
     <div id="eq-origem" hidden></div>
     <div id="eq-lista" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
+  </main>
+  <main id="p-form" hidden>
+    <form class="cxg" id="fo-form"><h2>Registar uma formação sobre o projeto</h2>
+      <div class="gr"><label>Data<input type="date" name="data" required></label><label>Modalidade<select name="modalidade" required><option value="">Escolher…</option><option value="presencial">Presencial</option><option value="online">Online</option><option value="mista">Mista</option></select></label><label>Duração, em horas<input name="horas" inputmode="decimal" maxlength="5" placeholder="ex.: 2,5"></label>
+      <label class="l2">Formação<input name="tema" maxlength="120" placeholder="Formação sobre o projeto ON-RE@L"></label><label class="l2">Para que equipa ou instituição<input name="entidade" maxlength="120" placeholder="ex.: UCC Odivelas"></label><label class="l2">Local<input name="local" maxlength="120" placeholder="ex.: auditório da escola-sede, Teams"></label></div>
+      <h3>Quantos formandos, por grupo</h3><div class="gr gr4" id="fo-grupos"></div><p>Total: <b id="fo-total">0</b>. Não se escrevem nomes.</p>
+      <p id="fo-erro" class="eq-erro" role="alert" hidden></p><button class="filtrar-btn" id="fo-guarda">+ Registar formação</button> <button type="button" class="limpar-btn" id="fo-larga" hidden>Cancelar</button></form>
+    <div class="cxg"><h2>Formações registadas</h2><div id="fo-lista"></div></div>
+  </main>
+  <main id="p-rel" hidden>
+    <div class="cxg"><h2>Relatório do ano letivo</h2><p>Os números saem do portal. Só escreves a introdução, que já vem preparada, e as considerações.</p>
+      <div class="gr"><label>Ano letivo<select id="re-ano"></select></label></div>
+      <label>Introdução<textarea id="re-intro" rows="9" maxlength="8000"></textarea></label><label>Considerações da coordenação (interpretação, dificuldades, próximos passos)<textarea id="re-cons" rows="6" maxlength="8000"></textarea></label>
+      <button type="button" class="limpar-btn" id="re-guarda">Guardar os textos</button> <button type="button" class="filtrar-btn" id="re-word">⬇ Descarregar em Word</button> <span id="re-guardado" role="status"></span></div>
+    <div class="cxg" id="re-ver"></div>
   </main>
   <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p><b>Três passos:</b> 1. o nome do agrupamento; 2. cada escola; 3. as turmas, com o nome que a escola lhes dá. No fim, «Guardar».<br>Nas sessões, escola e turma passam a escolher-se numa lista.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
   <dialog id="cred" aria-labelledby="cred-t"><h2 id="cred-t"></h2><p>Copia agora esta mensagem e envia-a à equipa. <b>A palavra-passe só aparece esta vez.</b> Se se perder, crias outra.</p><pre id="cred-msg"></pre><button type="button" class="filtrar-btn" id="cred-copia">📋 Copiar a mensagem</button> <button type="button" class="limpar-btn" id="cred-fecha">Fechar</button></dialog>
@@ -560,11 +581,11 @@ function exportarInteresse() {
 
 // ── Equipas do projeto ──
 const $e = id => document.getElementById(id);
-function mudarGestao(eq) {
-  $e('p-dash').hidden = eq; $e('p-equipas').hidden = !eq;
-  $e('g-dash').setAttribute('aria-current', !eq); $e('g-equipas').setAttribute('aria-current', eq);
-}
-$e('g-dash').onclick = () => mudarGestao(false); $e('g-equipas').onclick = () => mudarGestao(true);
+const PAGINAS = { 'g-dash': 'p-dash', 'g-equipas': 'p-equipas', 'g-form': 'p-form', 'g-rel': 'p-rel' };
+Object.keys(PAGINAS).forEach(b => $e(b).onclick = () => {
+  Object.entries(PAGINAS).forEach(([k, p]) => { $e(p).hidden = k !== b; $e(k).setAttribute('aria-current', k === b); });
+  if (b === 'g-rel') enchAnos();
+});
 async function pedirEquipas(corpo) {
   const r = await fetch('/api/equipas', corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ONREAL': '1' }, body: JSON.stringify(corpo) } : {});
   const d = await r.json().catch(() => ({}));
@@ -762,20 +783,25 @@ function cartaoAlunos(a, rotulo) {
   const nota = a.semN ? ` · ${a.semN} turma${a.semN > 1 ? 's' : ''} sem n.º` : '';
   return `<div class="ind-card"><div class="num">${a.total}</div><div class="label">${rotulo} (${a.turmas} turma${a.turmas !== 1 ? 's' : ''}${nota})</div></div>`;
 }
-function renderAlunosTotal() {
+// Usada no topo do Dashboard e no relatório: g = 1.º ciclo, f = 2.º ciclo, c3 = 3.º ciclo e secundário.
+function contaAlunos(D) {
   // Os registos de encarregados de educação (turma EE) não contam como alunos: têm contador próprio.
   const semEE = l => l.filter(r => !ehEE(r));
-  const g = alunosPorTurma(semEE(dados.grelhas), kEsc, nAl);
-  const f = alunosPorTurma(semEE([...dados.assertivas, ...dados.frases]), kEsc, nAl);
+  const g = alunosPorTurma(semEE(D.grelhas), kEsc, nAl);
+  const f = alunosPorTurma(semEE([...D.assertivas, ...D.frases]), kEsc, nAl);
   // 3.º Ciclo e Secundário: Cena do Chá + Quiz Radar, pela mesma turma (agrupamento + escola + turma)
   const t3 = {};
-  const quiz3 = semEE(dados.quiz).filter(r => !ehRepeticao(r)), chave3 = chaveTurma([...semEE(dados.cha), ...quiz3]);
-  semEE(dados.cha).forEach(r => { const k = chave3(r); t3[k] = Math.max(t3[k] || 0, nAl(r)); });
+  const quiz3 = semEE(D.quiz).filter(r => !ehRepeticao(r)), chave3 = chaveTurma([...semEE(D.cha), ...quiz3]);
+  semEE(D.cha).forEach(r => { const k = chave3(r); t3[k] = Math.max(t3[k] || 0, nAl(r)); });
   // As repetições fora da sessão não são alunos novos: não entram na conta.
   const q = alunosQuiz(quiz3, chave3);
   Object.entries(q).forEach(([k, v]) => { t3[k] = Math.max(t3[k] || 0, v.col, v.ind); });
   const v3 = Object.values(t3);
   const c3 = { total: v3.reduce((a, b) => a + b, 0), turmas: v3.length, semN: v3.filter(v => !v).length };
+  return { g, f, c3 };
+}
+function renderAlunosTotal() {
+  const { g, f, c3 } = contaAlunos(dados);
   const tot = g.total + f.total + c3.total;
   const sem = g.semN + f.semN + c3.semN;
   document.getElementById('alunos-total').innerHTML =
@@ -1554,15 +1580,18 @@ function exportar(nome) {
   XLSX.writeFile(wb, so ? filename.replace(/(\.xlsx)$/, '_' + (so === '?' ? 'sem-equipa' : so) + '$1') : filename);
 }
 
+</script>
+<script src="/relatorio.js"></script>
+<script>
 // A coordenação vê tudo. Uma equipa vê só os dados das suas escolas: a separação é feita no servidor (api/dados.js).
 (async () => {
   let eu = {};
   try { const r = await fetch('/api/dados?tabela=eu', { credentials: 'same-origin' }); if (!r.ok) throw 0; eu = await r.json(); }
-  catch (e) { $e('d-equipa').hidden = $e('g-equipas').hidden = true; $e('alunos-total').textContent = 'Não foi possível confirmar o login. Atualiza a página.'; return; }
-  if (!eu.equipa) return carregarTodos().then(carregarEquipas);
+  catch (e) { $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-form').hidden = $e('g-rel').hidden = true; $e('alunos-total').textContent = 'Não foi possível confirmar o login. Atualiza a página.'; return; }
+  if (!eu.equipa) return carregarTodos().then(carregarEquipas).then(carregarProjeto);
   equipas = [eu.equipa]; ehEquipa = true;
   $e('d-tit').textContent = 'ON-RE@L · ' + eu.equipa.nome; $e('d-sub').textContent = 'Dados das sessões nas escolas desta equipa'; document.title = 'ON-RE@L · Dados da equipa';
-  $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-dash').hidden = true; $e('p-equipas').remove();
+  $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-dash').hidden = $e('g-form').hidden = $e('g-rel').hidden = true; ['p-equipas', 'p-form', 'p-rel'].forEach(i => $e(i).remove());
   $e('i-equipa').innerHTML = '<option value="' + esc(eu.equipa.id) + '" selected></option>'; // o nome da equipa vai nos ficheiros Excel
   await carregarTodos(); aplicarEquipa();
 })();

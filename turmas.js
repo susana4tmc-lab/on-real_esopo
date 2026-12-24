@@ -100,7 +100,7 @@
   const chaveEsc = (v) => {
     const x = v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ');
     const tipo = /\b(JI|JARDIM)\b/.test(x) && !/\bEB|BASICA/.test(x) ? 'JI' : /\b(ES|SECUNDARIA)\b/.test(x) && !/\bEB|BASICA/.test(x) ? 'ES' : /\bEB|BASICA/.test(x) ? 'EB' : '';
-    return { tipo, nome: x.replace(/\b(EB[SI123]*|JI|ES|EPE|ESCOLA|BASICA|SECUNDARIA|JARDIM|INFANCIA|DE|DO|DA|DOS|DAS|E|COM|N|NO)\b/g, ' ').replace(/\s+/g, ' ').trim() };
+    return { tipo, nome: x.replace(/\b(EB[SI123]*|JI|ES|EPE|ESCOLA|BASICA|SECUNDARIA|JARDIM|INFANCIA|DE|DO|DA|DOS|DAS|E|COM|N|NO|SEDE)\b/g, ' ').replace(/\s+/g, ' ').trim() };
   };
   const mesmaEsc = (a, b) => { const x = chaveEsc(a), y = chaveEsc(b); return !!x.nome && x.nome === y.nome && (!x.tipo || !y.tipo || x.tipo === y.tipo); };
   // Turmas que vieram sem escola: tocam-se e escolhe-se para onde vão.

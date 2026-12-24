@@ -4,12 +4,13 @@ import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto
 const SUPA = 'https://mpqxovtheecoqbermucw.supabase.co';
 export const COORDENACAO = 'loures'; // equipa da coordenação: não pode ser suspensa nem apagada
 
-export async function supa(caminho, { method = 'GET', body } = {}) {
+export const supa = (caminho, o) => rest('equipas' + caminho, o);
+export async function rest(caminho, { method = 'GET', body } = {}) {
   const chave = (process.env.SUPABASE_SECRET_KEY || '').trim();
   if (!chave) throw new Error('SUPABASE_SECRET_KEY não configurada');
   const headers = { apikey: chave, 'Content-Type': 'application/json', Prefer: 'return=representation' };
   if (chave.startsWith('eyJ')) headers.Authorization = 'Bearer ' + chave;
-  const r = await fetch(SUPA + '/rest/v1/equipas' + caminho, { method, headers, body: body && JSON.stringify(body) });
+  const r = await fetch(SUPA + '/rest/v1/' + caminho, { method, headers, body: body && JSON.stringify(body) });
   if (!r.ok) { const e = new Error('Supabase ' + r.status); e.status = r.status; throw e; }
   return r.json();
 }

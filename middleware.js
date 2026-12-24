@@ -4,7 +4,7 @@
 // Utilizadores da coordenação na variável PORTAL_USERS do Vercel:  utilizador:palavrapasse  separados por vírgulas.
 
 export const config = {
-  matcher: ['/dashboard.html', '/dashboard', '/api/dados', '/api/equipas'],
+  matcher: ['/dashboard.html', '/dashboard', '/api/dados', '/api/equipas', '/api/projeto'],
 };
 
 const EQUIPA = 'https://on-real-esopo.vercel.app/api/equipa';
@@ -62,5 +62,5 @@ export default async function middleware(request) {
     if (confirmados.size > 500) confirmados.clear();
     confirmados.set(auth, Date.now() + 60000);
   }
-  if (new URL(request.url).pathname.replace(/\/+$/, '').toLowerCase().startsWith('/api/equipas')) return new Response('{"erro":"Só para a coordenação."}', { status: 403, headers: { 'Content-Type': 'application/json' } });
+  if (new URL(request.url).pathname.replace(/\/+$/, '').toLowerCase().match(/^\/api\/(equipas|projeto)/)) return new Response('{"erro":"Só para a coordenação."}', { status: 403, headers: { 'Content-Type': 'application/json' } });
 }
