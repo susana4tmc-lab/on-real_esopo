@@ -108,6 +108,7 @@
   .cxg h2 { color: var(--roxo); font-size: 1.2rem; margin-bottom: 10px; } .cxg h3 { font-size: 1rem; margin: 16px 0 8px; } .cxg p { margin: 8px 0; line-height: 1.5; }
   .cxg label { display: block; font-size: .85rem; font-weight: 700; color: var(--cinza); margin: 8px 0; }
   .cxg input, .cxg select, .cxg textarea { display: block; width: 100%; margin-top: 4px; padding: 9px; border: 1.5px solid var(--borda); border-radius: 8px; background: white; color: #1a1a2e; font: 1rem/1.45 'Segoe UI', system-ui, sans-serif; }
+  .cxg .ck { display: flex; gap: 8px; align-items: center; padding-bottom: 10px; } .cxg .ck input { width: auto; margin: 0; }
   .gr { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; align-items: end; } .gr4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .ex { display: flex; gap: 10px; align-items: end; } .ex label:first-child { flex: 1; max-width: 360px; } .ex label + label { width: 110px; } .ex button { margin-bottom: 8px; }
   #re-ver { max-width: 860px; } #re-ver h2 { font-size: 1.5rem; } #re-ver h3 { color: var(--roxo); font-size: 1.15rem; margin: 24px 0 8px; } #re-ver h4 { margin: 16px 0 6px; color: #2d3a84; } #re-ver .sub { color: var(--cinza); } #re-ver .n { text-align: left; } #re-ver .tot td { font-weight: 700; background: #f1edf7; } #re-ver .falta { background: #fff3d6; color: #5b3b00; padding: 10px 14px; border-radius: 8px; }
@@ -340,7 +341,7 @@
   </main>
   <main id="p-rel" hidden>
     <div class="cxg"><h2>Relatório do ano letivo</h2><p>Os números saem do portal. Só escreves a introdução, que já vem preparada, e as considerações.</p>
-      <div class="gr"><label>Ano letivo<select id="re-ano"></select></label></div>
+      <div class="gr"><label>Ano letivo<select id="re-ano"></select></label><label class="ck"><input type="checkbox" id="re-anexo" checked> Juntar o anexo com a análise por ferramenta</label></div>
       <label>Introdução<textarea id="re-intro" rows="9" maxlength="8000"></textarea></label><label>Considerações da coordenação (interpretação, dificuldades, próximos passos)<textarea id="re-cons" rows="6" maxlength="8000"></textarea></label>
       <button type="button" class="limpar-btn" id="re-guarda">Guardar os textos</button> <button type="button" class="filtrar-btn" id="re-word">⬇ Descarregar em Word</button> <span id="re-guardado" role="status"></span></div>
     <div class="cxg" id="re-ver"></div>
