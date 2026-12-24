@@ -74,7 +74,7 @@ export async function validaFormulario(link, id) {
 
 const texto = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
 // Turmas escritas de qualquer maneira («8.º A», «8ºa», «8 A») ficam sempre «8A».
-const turma = (v) => String(v || '').toUpperCase().replace(/[\s.ºª°]/g, '').slice(0, 12);
+const turma = (v) => String(v || '').toUpperCase().replace(/[\s.ºª°]/g, '').slice(0, 24);
 export function leTurmas(t) {
   const fora = String(t || '').split(/[,;]/).flatMap((p) => {
     const m = [...p.matchAll(/(\d{1,2})\s*[.ºª°]*\s*([A-Za-z][A-Za-z0-9-]{0,8})(?=\s|$)/g)];
@@ -92,7 +92,7 @@ export function validaEscolas(lista) {
     vistos.add(agrupamento);
     const escolas = [], turmas = {}; // cada linha: «ESCOLA», «ESCOLA: 7A, 7B, 8A» ou colada do Excel (escola numa coluna, turma noutra)
     for (const l of (Array.isArray(x.escolas) ? x.escolas : []).slice(0, 600)) {
-      const s = String(l ?? '').slice(0, 1500).replace('\t', ':').replace(/\t/g, ','), i = s.indexOf(':'), nome = texto(i < 0 ? s : s.slice(0, i));
+      const s = String(l ?? '').slice(0, 4000).replace('\t', ':').replace(/\t/g, ','), i = s.indexOf(':'), nome = texto(i < 0 ? s : s.slice(0, i));
       if (!nome) { if (i >= 0 && s.slice(i + 1).trim()) throw new Aviso('Falta o nome da escola antes dos dois pontos.'); continue; }
       if (!escolas.includes(nome)) { if (escolas.length >= 60) throw new Aviso('São escolas a mais num só agrupamento.'); escolas.push(nome); }
       const t = i < 0 ? [] : leTurmas(s.slice(i + 1));
