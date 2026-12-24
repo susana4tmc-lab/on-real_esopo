@@ -132,8 +132,8 @@
     <div id="alunos-total" style="background:white; border:1px solid var(--borda); border-left:6px solid var(--roxo); border-radius:12px; padding:14px 18px; margin-bottom:16px; font-size:.95rem"></div>
     <div class="proj-tabs">
       <button class="proj-tab active" onclick="mudarPainel('grelhas',this)">📋 Contos, Capas e Carapaças</button>
-      <button class="proj-tab" onclick="mudarPainel('assertivas',this)">🎭 Fazedor — Assertividade</button>
-      <button class="proj-tab" onclick="mudarPainel('frases',this)">⚡ Fazedor — Frases de Pressão</button>
+      <button class="proj-tab" onclick="mudarPainel('frases',this)">⚡ Fazedor 1 — Frases de Pressão</button>
+      <button class="proj-tab" onclick="mudarPainel('assertivas',this)">🎭 Fazedor 2 — Assertividade</button>
       <button class="proj-tab" onclick="mudarPainel('quiz',this)">📡 Quiz Radar</button>
       <button class="proj-tab" onclick="mudarPainel('cha',this)">🫖 A Cena do Chá</button>
       <button class="proj-tab" onclick="mudarPainel('interesse',this)">👨‍👩‍👧 Interesse dos pais</button>
@@ -199,7 +199,7 @@
         </div>
       </div>
       <div class="tabela-wrap">
-        <div class="tabela-header"><h2>Fazedor e Ampulheta — Respostas Assertivas</h2><button class="export-btn" onclick="exportar('assertivas')">⬇ Exportar Excel</button></div>
+        <div class="tabela-header"><h2>Fazedor e Ampulheta — Módulo 2: Respostas Assertivas (avaliação)</h2><button class="export-btn" onclick="exportar('assertivas')">⬇ Exportar Excel</button></div>
         <div id="a-tabela" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
       </div>
     </div>
@@ -229,7 +229,7 @@
         </div>
       </div>
       <div class="tabela-wrap">
-        <div class="tabela-header"><h2>Fazedor e Ampulheta — Frases de Pressão</h2><button class="export-btn" onclick="exportar('frases')">⬇ Exportar Excel</button></div>
+        <div class="tabela-header"><h2>Fazedor e Ampulheta — Módulo 1: Frases de Pressão (diagnóstico)</h2><button class="export-btn" onclick="exportar('frases')">⬇ Exportar Excel</button></div>
         <div id="f-tabela" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
       </div>
     </div>
@@ -846,7 +846,7 @@ function resumoSessao(r) {
 const pctDe = x => x.n ? Math.round(x.ok / x.n * 100) : '';
 // Todas as respostas, uma por linha (inclui treino e repetições) — para análise posterior
 function linhasRespostas(lista) {
-  const out = [['Data','Agrupamento','Escola','Turma','Facilitador','Bloco','N.º na sessão','Frase','Tipo','Classificação escolhida','Correto','Categoria (aplicação)','Família (Taxonomia v9)','Escolheu «Aqui não há pressão» (Módulo 1)']];
+  const out = [['Data','Agrupamento','Escola','Turma','Facilitador','Bloco','N.º na sessão','Frase','Tipo','Classificação escolhida','Correto','Categoria (aplicação)','Família (Taxonomia v9)','Escolheu «Aqui não há pressão» (Módulo 2)']];
   lista.filter(temRespostas).forEach(r => r.respostas.forEach((it, i) => out.push([
     (r.criado_em||'').slice(0,10), r.agrupamento, r.escola, r.turma, r.facilitador,
     { monitorizacao:'Monitorização', treino:'Treino', repeticao:'Repetição (só erros)' }[blocoDe(it)],
@@ -874,7 +874,7 @@ function statsPor(lista, chave, filtroItem) {
     .sort((a, b) => b.pct - a.pct);
 }
 const TIPO_FRASE = { pressao: 'Pressão', engano: 'Duvidosa', respeito: 'Respeitadora' };
-// Módulo 1 (desde 28/11/2026): reconhecimento de pressão no bloco de avaliação.
+// Módulo 2 (desde 28/11/2026): reconhecimento de pressão no bloco de avaliação.
 // Pressão reconhecida = não escolheram «Aqui não há pressão»; respeitadora reconhecida = escolheram-na.
 function reconhecimentoM1(lista) {
   const z = { pressao:{n:0,ok:0}, respeito:{n:0,ok:0} };
