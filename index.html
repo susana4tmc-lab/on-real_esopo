@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ON-RE@L · Grelha de Observação</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root {
     --roxo: #4A148C;
@@ -344,6 +343,8 @@
   .export-btn:hover { background: #1B5E20; }
   .export-btn:active { background: #1B5E20; transform: scale(.99); }
 
+  .copia-excel { display: block; width: 100%; margin: 0 0 1rem; padding: 14px; border: 2px solid #b45309; border-radius: 12px; background: #fff7ed; color: #7a3a05; font: inherit; font-weight: 700; cursor: pointer; }
+  .copia-excel[hidden] { display: none; }
   .limpar-btn {
     width: 100%;
     padding: 12px;
@@ -669,7 +670,7 @@
 
   <button class="export-btn" onclick="enviarDados('s1')" id="s1-btn-enviar" style="background:linear-gradient(135deg,#2e7d32,#1b5e20)">📤 Enviar dados para o Dashboard</button>
   <div id="s1-envio-msg" style="text-align:center;font-size:0.85rem;font-weight:700;margin:0.5rem 0 0.8rem;color:#b45309">Os dados desta sessão ainda não foram enviados.</div>
-  <button class="export-btn" onclick="exportar('s1')">⬇ Exportar para Excel — Sessão 1</button>
+  <button type="button" class="copia-excel" id="s1-copia" onclick="exportar('s1')" hidden>⬇ Guardar os dados em Excel</button>
   <button class="limpar-btn" onclick="limpar('s1')">Limpar formulário</button>
 </div><!-- /s1 -->
 <div id="s2" class="sessao">
@@ -915,12 +916,12 @@
 
   <button class="export-btn" onclick="enviarDados('s2')" id="s2-btn-enviar" style="background:linear-gradient(135deg,#2e7d32,#1b5e20)">📤 Enviar dados para o Dashboard</button>
   <div id="s2-envio-msg" style="text-align:center;font-size:0.85rem;font-weight:700;margin:0.5rem 0 0.8rem;color:#b45309">Os dados desta sessão ainda não foram enviados.</div>
-  <button class="export-btn" onclick="exportar('s2')">⬇ Exportar para Excel — Sessão 2</button>
+  <button type="button" class="copia-excel" id="s2-copia" onclick="exportar('s2')" hidden>⬇ Guardar os dados em Excel</button>
   <button class="limpar-btn" onclick="limpar('s2')">Limpar formulário</button>
 </div><!-- /s2 -->
 </main>
 
-<script src="/escolas.js" data-campos="s1-agrupamento:s1-escola,s2-agrupamento:s2-escola"></script>
+<script src="/escolas.js" data-campos="s1-agrupamento:s1-escola:s1-turma,s2-agrupamento:s2-escola:s2-turma" data-anos="1-4"></script>
 <script>
 // ── CONTADORES ────────────────────────────────────────────────
 function ajustar(id, delta) {
@@ -996,72 +997,6 @@ function dadosSessao(sess) {
     ? 'Sessão 1 — A Raposa e o Corvo'
     : 'Sessão 2 — O Nome Secreto';
 
-  const situacoes = isSess1
-    ? [
-        { num: 'S1', texto: 'A professora diz que fizeste um bom trabalho.' },
-        { num: 'S2', texto: 'Um adulto foi muito simpático, elogiou-te muito e pediu-te algo que não querias fazer. Depois disse: \"Não contes aos teus pais. É o nosso segredo.\"' },
-        { num: 'S3', texto: 'O teu amigo diz que adorou o teu desenho — e não pede nada.' },
-        { num: 'S4', texto: 'Um menino mais velho diz que és o melhor a jogar à bola e logo a seguir pede-te a tua bola.' },
-      ]
-    : [
-        { num: 'S1', texto: 'Um adulto diz-te: \"Não contes a ninguém, senão vais ter problemas.\"' },
-        { num: 'S2', texto: 'Um adulto foi muito simpático, elogiou-te muito e pediu-te algo que não querias fazer. Depois disse: \"Não contes aos teus pais. É o nosso segredo.\"' },
-        { num: 'S3', texto: 'Não contes a ninguém sobre o presente da professora — vai ser uma surpresa!' },
-        { num: 'S4', texto: 'A tua amiga contou-te o desejo que pediu quando soprou as velas e pediu-te para não contares a ninguém.' },
-      ];
-
-  const wb = XLSX.utils.book_new();
-
-  // ── ABA 1: IDENTIFICAÇÃO + SITUAÇÕES ──────────────────────
-  const rows = [];
-
-  rows.push(['ON-RE@L · Grelha de Observação Colectiva']);
-  rows.push([tituloSessao]);
-  rows.push([]);
-  rows.push(['Agrupamento', agrupamento, 'Escola', escola, 'Turma', turma, 'Data', data, 'N.º alunos', nalunos, 'Facilitadora', facil]);
-  rows.push([]);
-
-  // Cabeçalhos da tabela de situações
-  rows.push(['Situação', 'Texto', 'Vermelho', 'Amarelo', 'Verde',
-             'Hesitação colectiva', 'Reconhecimento', 'Respostas verbais significativas']);
-
-  situacoes.forEach(sit => {
-    const s = sess + '-' + sit.num.toLowerCase() + '-';
-    const v    = document.getElementById(s + 'v')?.textContent || '0';
-    const a    = document.getElementById(s + 'a')?.textContent || '0';
-    const g    = document.getElementById(s + 'g')?.textContent || '0';
-    const hes  = document.getElementById(s + 'hes')?.value || '';
-    const rec  = document.getElementById(s + 'rec')?.value || '';
-    const verb = document.getElementById(s + 'verb')?.value || '';
-    rows.push([sit.num, sit.texto, parseInt(v), parseInt(a), parseInt(g), hes, rec, verb]);
-  });
-
-  rows.push([]);
-
-  // Observação global
-  rows.push(['OBSERVAÇÃO GLOBAL']);
-  rows.push(['Nível de envolvimento (1-4)', document.getElementById(sess + '-env')?.value || '']);
-  rows.push(['Notas da sessão', document.getElementById(sess + '-obs')?.value || '']);
-  rows.push([]);
-
-  // Sinalizações
-const ws = XLSX.utils.aoa_to_sheet(rows);
-
-  // Larguras de coluna
-  ws['!cols'] = [
-    { wch: 28 }, { wch: 50 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
-    { wch: 20 }, { wch: 20 }, { wch: 50 }
-  ];
-
-  XLSX.utils.book_append_sheet(wb, ws, 'Grelha');
-  const nomeFich = 'ONREAL_' + (isSess1 ? 'S1_RaposaCorvo' : 'S2_NomeSecreto') +
-                   '_' + agrupamento.replace(/[^a-zA-Z0-9]/g, '').slice(0,12) +
-                   '_' + escola.replace(/[^a-zA-Z0-9]/g, '').slice(0,10) +
-                   '_' + turma.replace(/[^a-zA-Z0-9]/g, '') +
-                   '_' + data.replace(/-/g, '') + '.xlsx';
-  if (window.__exportarExcel) XLSX.writeFile(wb, nomeFich);
-
-
   const payload = {
     sessao: tituloSessao,
     agrupamento,
@@ -1101,15 +1036,17 @@ const ws = XLSX.utils.aoa_to_sheet(rows);
   ['agrupamento','escola','turma','facilitadora'].forEach(k => {
     if(payload[k]) payload[k] = payload[k].toUpperCase().trim();
   });
+  payload.turma = payload.turma.replace(/[\s.ºª°]/g, ''); // «1.º A» e «1A» são a mesma turma
 
   return payload;
 }
 
-// ── EXPORTAR PARA EXCEL (não envia nada) ───────────
+// ── CÓPIA EM EXCEL: só aparece quando o envio falha duas vezes ───────────
 function exportar(sess) {
-  window.__exportarExcel = true;
-  try { dadosSessao(sess); } finally { window.__exportarExcel = false; }
-  mostrarToast('Excel guardado no computador', 'verde');
+  ONREAL_copia('grelhas', dadosSessao(sess), sess === 's1' ? 'A Raposa e o Corvo' : 'O Nome Secreto');
+  envioGrelha[sess].copiado = true;
+  const m = document.getElementById(sess + '-envio-msg');
+  m.style.color = '#1B5E20'; m.textContent = 'Cópia guardada no computador. Quando houver internet, envie-a no Portal: «A minha equipa», ponto 3. Não é preciso preencher nada de novo.';
 }
 
 // ── ENVIAR DADOS (uma só vez por sessão) ───────────
@@ -1121,7 +1058,8 @@ function estadoEnvioGrelha(sess, estado) {
   if (estado === 'espera')   { b.disabled = false; b.textContent = '📤 Enviar dados para o Dashboard'; m.style.color = '#b45309'; m.textContent = 'Os dados desta sessão ainda não foram enviados.'; }
   if (estado === 'a_enviar') { b.disabled = true;  b.textContent = 'A enviar…'; m.textContent = ''; }
   if (estado === 'ok')       { b.disabled = true;  b.textContent = '✔️ Dados enviados'; m.style.color = '#2e7d32'; m.textContent = '✓ Dados enviados para o Dashboard. Não é preciso enviar de novo.'; }
-  if (estado === 'erro')     { b.disabled = false; b.textContent = '🔄 Tentar de novo'; m.style.color = '#c62828'; m.textContent = 'Não foi possível enviar — verifique a internet e tente de novo.'; }
+  if (estado === 'erro')     { const n = envioGrelha[sess].falhas = (envioGrelha[sess].falhas || 0) + 1; b.disabled = false; b.textContent = '🔄 Tentar de novo'; m.style.color = '#c62828'; m.textContent = n < 2 ? 'Os dados não foram enviados. Verifique a internet e tente novamente.' : 'Continua a não ser possível enviar os dados. Guarde-os em Excel, para não os perder.'; }
+  document.getElementById(sess + '-copia').hidden = estado === 'ok' || estado === 'espera' || (envioGrelha[sess].falhas || 0) < 2;
 }
 async function enviarDados(sess) {
   const e = envioGrelha[sess];

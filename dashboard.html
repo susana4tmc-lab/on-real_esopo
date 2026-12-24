@@ -279,6 +279,7 @@
       <div class="filtros">
         <div class="filtro"><label>Agrupamento</label><select id="c-agrup"><option value="">Todos</option></select></div>
         <div class="filtro"><label>Público</label><select id="c-publico" onchange="filtrar('cha')"><option value="">Alunos</option><option value="EE">Encarregados de educação (EE)</option><option value="TODOS">Todos</option></select></div>
+        <div class="filtro"><label>Escola</label><select id="c-escola"><option value="">Todas</option></select></div>
         <div class="filtro"><label>Turma</label><input type="text" id="c-turma" placeholder="Ex: 8ºA"></div>
         <div class="filtro"><label>Momento</label>
           <select id="c-momento">
@@ -318,7 +319,7 @@
     <p id="eq-erro" class="eq-erro" role="alert" hidden></p>
     <div id="eq-lista" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
   </main>
-  <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p>Um agrupamento por caixa. As escolas, uma por linha.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
+  <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p>Um agrupamento por caixa. Uma escola por linha, com as turmas a seguir a dois pontos:<br><b>EB EXEMPLO: 7A, 7B, 8A</b><br>Com as turmas escritas aqui, nas sessões escolhem-se numa lista, e não há enganos.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
   <dialog id="cred" aria-labelledby="cred-t"><h2 id="cred-t"></h2><p>Copia agora esta mensagem e envia-a à equipa. <b>A palavra-passe só aparece esta vez.</b> Se se perder, crias outra.</p><pre id="cred-msg"></pre><button type="button" class="filtrar-btn" id="cred-copia">📋 Copiar a mensagem</button> <button type="button" class="limpar-btn" id="cred-fecha">Fechar</button></dialog>
 </div>
 
@@ -340,6 +341,7 @@ async function carregarDados() {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const lista = await r.json();
       if (!Array.isArray(lista)) throw new Error('Resposta inesperada');
+      lista.forEach(r => { if (r.turma) r.turma = normTurma(r.turma); }); // «8.º A» e «8A» são a mesma turma
       todos[nome] = lista; dados[nome] = lista;
       filtrado[nome] = aplicarPublico([...lista], nome[0]);
       popularSelects(nome);
@@ -459,7 +461,7 @@ function filtrar(nome) {
   const elMomento = document.getElementById(p + '-momento');
   const agrup = elAgrup ? elAgrup.value : '';
   const esc   = elEscola ? elEscola.value : '';
-  const turma = elTurma ? elTurma.value.trim().toUpperCase() : '';
+  const turma = elTurma ? normTurma(elTurma.value) : '';
   const momento = elMomento ? elMomento.value : '';
   const elModo = document.getElementById(p + '-modo');
   const modo = (nome === 'quiz' && elModo) ? elModo.value : '';
@@ -577,7 +579,7 @@ function renderEquipas() {
   $e('eq-lista').className = '';
   $e('eq-lista').innerHTML = equipas.map(e => {
     const n = (todos.interesse || []).filter(d => equipaDe(d) === e.id).length, eu = e.id === 'loures';
-    const ag = e.escolas.map(a => esc(a.agrupamento) + (a.escolas.length ? ' (' + a.escolas.length + (a.escolas.length === 1 ? ' escola)' : ' escolas)') : '')).join(', ');
+    const ag = e.escolas.map(a => esc(a.agrupamento) + (a.escolas.length ? ' (' + a.escolas.length + (a.escolas.length === 1 ? ' escola' : ' escolas') + (n => n ? ', ' + n + (n === 1 ? ' turma' : ' turmas') : '')(Object.values(a.turmas || {}).flat().length) + ')' : '')).join(', ');
     return `<section class="eq${e.ativa ? '' : ' susp'}" data-id="${e.id}"><h2>${esc(e.nome)} ${eu ? '<span class="badge badge-verd">Coordenação</span>' : e.ativa ? '<span class="badge badge-verd">Ativa</span>' : '<span class="badge badge-verm">Suspensa</span>'}</h2>
       <ul>${eu ? '' : `<li>Login: <b>${e.id}</b></li>`}
       <li>${e.formulario ? `✅ Formulário dos pais ligado · <a href="${e.formulario}" target="_blank" rel="noopener">abrir</a>` : '⚠️ Ainda sem formulário dos pais: não consegue copiar os e-mails'}</li>
@@ -593,8 +595,8 @@ function mostrarCredenciais(e, senha) {
 }
 function poeAgr(a) {
   const d = document.createElement('div'); d.className = 'ag';
-  d.innerHTML = '<label>Agrupamento<input maxlength="80"></label><label>Escolas<textarea rows="4"></textarea></label><button type="button" class="tira">Tirar este agrupamento</button>';
-  d.querySelector('input').value = a.agrupamento; d.querySelector('textarea').value = a.escolas.join('\n');
+  d.innerHTML = '<label>Agrupamento<input maxlength="80"></label><label>Escolas e turmas<textarea rows="6"></textarea></label><button type="button" class="tira">Tirar este agrupamento</button>';
+  d.querySelector('input').value = a.agrupamento; d.querySelector('textarea').value = a.escolas.map(e=>e+(((a.turmas||{})[e]||[]).length?': '+a.turmas[e].join(', '):'')).join('\n');
   d.querySelector('.tira').onclick = () => d.remove(); $e('ed-lista').append(d); return d;
 }
 function editarEscolas(e) {
@@ -717,10 +719,20 @@ function alunosPorTurma(lista, chaveFn, nFn) {
 const kEsc = r => [r.agrupamento || '', r.escola || '', normTurma(r.turma)].join('|').toUpperCase();
 const kAgr = r => [r.agrupamento || '', normTurma(r.turma)].join('|').toUpperCase();
 const nAl  = r => parseInt(r.n_alunos) || 0;
-function alunosQuiz(lista) {
+// Cena do Chá e quiz: a mesma turma em duas escolas do agrupamento são duas turmas. Quem diz a escola certa é o registo
+// do facilitador; os registos sem escola (antigos) e os dos telemóveis com outra escola juntam-se a essa, se for só uma.
+function chaveTurma(todosReg) {
+  const e = r => (r.escola || '').trim().toUpperCase(), certas = {}, vistas = {};
+  todosReg.forEach(r => { if (!e(r)) return; const k = kAgr(r);
+    (vistas[k] = vistas[k] || new Set()).add(e(r));
+    if (r.momento || ehColetivo(r)) (certas[k] = certas[k] || new Set()).add(e(r)); });
+  return r => { const k = kAgr(r), c = certas[k] || vistas[k];
+    return k + '|' + (!c ? '' : c.has(e(r)) ? e(r) : c.size === 1 ? [...c][0] : e(r)); };
+}
+function alunosQuiz(lista, chave = chaveTurma(lista)) {
   // turma: n.º do registo coletivo, ou n.º de registos individuais (o maior)
   const t = {};
-  lista.forEach(r => { const k = kAgr(r); t[k] = t[k] || { col: 0, ind: 0 };
+  lista.forEach(r => { const k = chave(r); t[k] = t[k] || { col: 0, ind: 0 };
     if (ehColetivo(r)) t[k].col = Math.max(t[k].col, nAl(r)); else t[k].ind++; });
   return t;
 }
@@ -733,11 +745,12 @@ function renderAlunosTotal() {
   const semEE = l => l.filter(r => !ehEE(r));
   const g = alunosPorTurma(semEE(dados.grelhas), kEsc, nAl);
   const f = alunosPorTurma(semEE([...dados.assertivas, ...dados.frases]), kEsc, nAl);
-  // 3.º Ciclo e Secundário: Cena do Chá + Quiz Radar, pela mesma turma (agrupamento + turma)
+  // 3.º Ciclo e Secundário: Cena do Chá + Quiz Radar, pela mesma turma (agrupamento + escola + turma)
   const t3 = {};
-  semEE(dados.cha).forEach(r => { const k = kAgr(r); t3[k] = Math.max(t3[k] || 0, nAl(r)); });
+  const quiz3 = semEE(dados.quiz).filter(r => !ehRepeticao(r)), chave3 = chaveTurma([...semEE(dados.cha), ...quiz3]);
+  semEE(dados.cha).forEach(r => { const k = chave3(r); t3[k] = Math.max(t3[k] || 0, nAl(r)); });
   // As repetições fora da sessão não são alunos novos: não entram na conta.
-  const q = alunosQuiz(semEE(dados.quiz).filter(r => !ehRepeticao(r)));
+  const q = alunosQuiz(quiz3, chave3);
   Object.entries(q).forEach(([k, v]) => { t3[k] = Math.max(t3[k] || 0, v.col, v.ind); });
   const v3 = Object.values(t3);
   const c3 = { total: v3.reduce((a, b) => a + b, 0), turmas: v3.length, semN: v3.filter(v => !v).length };
@@ -1093,7 +1106,7 @@ function renderQuiz() {
 }
 
 // ── CENA DO CHÁ ───────────────────────────────────────────────
-// Junta cada registo pós ao registo pré da mesma sessão (mesmo agrupamento e turma; mesma data
+// Junta cada registo pós ao registo pré da mesma sessão (mesmo agrupamento, escola e turma; mesma data
 // ou, se não houver, o pré mais próximo anterior ainda livre) e calcula, por sessão:
 // novas no pós (no pós e não no pré), total reconhecido (pré ou pós) e não repetidas no pós
 // (no pré e não no pós). Complementam o ganho (pós − pré), que não muda.
@@ -1102,10 +1115,11 @@ function paresCha(pre, pos) {
   const chave = r => (r.agrupamento || '') + '|' + (r.turma || '');
   const usados = new Set(), pares = [];
   pos.forEach(p => {
-    const cands = pre.filter(r => !usados.has(r) && chave(r) === chave(p) && dataDe(r) <= dataDe(p));
+    const cands = pre.filter(r => !usados.has(r) && chave(r) === chave(p) && (!r.escola || !p.escola || r.escola === p.escola) && dataDe(r) <= dataDe(p));
     if (!cands.length) return;
     const mesmaData = cands.filter(r => dataDe(r) === dataDe(p));
-    const escolhido = (mesmaData.length ? mesmaData : cands).sort((a, b) => dataDe(b).localeCompare(dataDe(a)))[0];
+    const mesmaEsc = r => (r.escola || '') === (p.escola || '') ? 1 : 0;
+    const escolhido = (mesmaData.length ? mesmaData : cands).sort((a, b) => mesmaEsc(b) - mesmaEsc(a) || dataDe(b).localeCompare(dataDe(a)))[0];
     usados.add(escolhido);
     pares.push([escolhido, p]);
   });
@@ -1135,7 +1149,7 @@ function renderCha() {
 
   document.getElementById('c-ind').innerHTML = `
     <div class="ind-card"><div class="num">${n}</div><div class="label">Registos</div></div>
-    ${publicoDe('c') !== 'EE' ? cartaoAlunos(alunosPorTurma(d.filter(r => !ehEE(r)), kAgr, nAl), 'Alunos abrangidos') : ''}
+    ${publicoDe('c') !== 'EE' ? cartaoAlunos(alunosPorTurma(d.filter(r => !ehEE(r)), chaveTurma(d), nAl), 'Alunos abrangidos') : ''}
     ${publicoDe('c') !== '' ? cartaoPais(paisPorSessao(d, [])) : ''}
     <div class="ind-card"><div class="num">${mediaPre}</div><div class="label">Média identificadas — pré</div></div>
     <div class="ind-card verde"><div class="num">${mediaPos}</div><div class="label">Média identificadas — pós</div></div>
@@ -1174,13 +1188,13 @@ function renderCha() {
     const momentoLabel = r.momento==='PRE' ? '1.ª (pré)' : (r.momento==='POS' ? '2.ª (pós)' : (r.momento||''));
     return `<tr>
       <td>${r.data_sessao || (r.created_at||'').slice(0,10)}</td>
-      <td>${r.agrupamento||''}</td><td>${r.turma||''}</td>
+      <td>${r.agrupamento||''}</td><td>${r.escola||''}</td><td>${r.turma||''}</td>
       <td>${momentoLabel}</td>
       <td><strong>${r.total_identificadas||0}</strong></td>
       <td style="max-width:260px;font-size:.75rem">${manobras}</td></tr>`;
   }).join('');
   document.getElementById('c-tabela').innerHTML = `<div class="tabela-scroll"><table>
-    <thead><tr><th>Data</th><th>Agrupamento</th><th>Turma</th><th>Momento</th><th>Total</th><th>Manobras identificadas</th></tr></thead>
+    <thead><tr><th>Data</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Momento</th><th>Total</th><th>Manobras identificadas</th></tr></thead>
     <tbody>${linhasT}</tbody></table></div>`;
 }
 
@@ -1469,10 +1483,10 @@ function exportar(nome) {
     XLSX.utils.book_append_sheet(wb, ws4_q, 'Famílias por turma');
 
   } else if (nome === 'cha') {
-    rows = [['Data','Agrupamento','Turma','Alunos presentes','Momento', ...MANOBRAS_CHA.map(([,l])=>l), 'Total identificadas']];
+    rows = [['Data','Agrupamento','Escola','Turma','Alunos presentes','Momento', ...MANOBRAS_CHA.map(([,l])=>l), 'Total identificadas']];
     filtrado.cha.forEach(d => rows.push([
       d.data_sessao || (d.created_at||'').slice(0,10),
-      d.agrupamento, d.turma, d.n_alunos || '',
+      d.agrupamento, d.escola || '', d.turma, d.n_alunos || '',
       d.momento==='PRE' ? '1.ª (pré)' : (d.momento==='POS' ? '2.ª (pós)' : d.momento),
       ...MANOBRAS_CHA.map(([key]) => d[key] ? 'Sim' : 'Não'),
       d.total_identificadas || 0
@@ -1488,7 +1502,7 @@ function exportar(nome) {
     const rows2_c = [
       ['Indicador', 'Valor'],
       ['N.º registos', d_c.length],
-      ['N.º turmas', new Set(d_c.map(r=>r.turma).filter(Boolean)).size],
+      ['N.º turmas', new Set(d_c.filter(r=>r.turma).map(chaveTurma(d_c))).size],
       ['Média identificadas — pré (1.ª exibição)', mediaPre_c],
       ['Média identificadas — pós (2.ª exibição)', mediaPos_c],
       ['Ganho médio (pós − pré)', Math.round((mediaPos_c-mediaPre_c)*10)/10],

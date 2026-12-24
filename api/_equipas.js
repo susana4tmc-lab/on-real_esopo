@@ -57,6 +57,15 @@ export async function validaFormulario(link, id) {
 }
 
 const texto = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
+// Turmas escritas de qualquer maneira («8.º A», «8ºa», «8 A») ficam sempre «8A».
+const turma = (v) => String(v || '').toUpperCase().replace(/[\s.ºª°]/g, '').slice(0, 12);
+export function leTurmas(t) {
+  const fora = String(t || '').split(/[,;]/).flatMap((p) => {
+    const m = [...p.matchAll(/(\d{1,2})\s*[.ºª°]*\s*([A-Za-z][A-Za-z0-9-]{0,8})(?=\s|$)/g)];
+    return m.length > 1 ? m.map((x) => turma(x[1] + x[2])) : [turma(p)];
+  }).filter(Boolean);
+  return [...new Set(fora)].slice(0, 120);
+}
 export function validaEscolas(lista) {
   if (!Array.isArray(lista) || lista.length > 40) throw new Aviso('Lista de escolas inválida.');
   const vistos = new Set();
@@ -65,8 +74,15 @@ export function validaEscolas(lista) {
     if (!agrupamento) throw new Aviso('Falta o nome de um agrupamento.');
     if (vistos.has(agrupamento)) throw new Aviso('O agrupamento «' + agrupamento + '» está repetido.');
     vistos.add(agrupamento);
-    const escolas = [...new Set((Array.isArray(x.escolas) ? x.escolas : []).map(texto).filter(Boolean))].slice(0, 60);
-    return { agrupamento, escolas };
+    const escolas = [], turmas = {}; // cada linha: «ESCOLA», «ESCOLA: 7A, 7B, 8A» ou colada do Excel (escola numa coluna, turma noutra)
+    for (const l of (Array.isArray(x.escolas) ? x.escolas : []).slice(0, 600)) {
+      const s = String(l ?? '').slice(0, 1500).replace('\t', ':').replace(/\t/g, ','), i = s.indexOf(':'), nome = texto(i < 0 ? s : s.slice(0, i));
+      if (!nome) { if (i >= 0 && s.slice(i + 1).trim()) throw new Aviso('Falta o nome da escola antes dos dois pontos.'); continue; }
+      if (!escolas.includes(nome)) { if (escolas.length >= 60) throw new Aviso('São escolas a mais num só agrupamento.'); escolas.push(nome); }
+      const t = i < 0 ? [] : leTurmas(s.slice(i + 1));
+      if (t.length) turmas[nome] = [...new Set([...(turmas[nome] || []), ...t])];
+    }
+    return Object.keys(turmas).length ? { agrupamento, escolas, turmas } : { agrupamento, escolas };
   });
 }
 // Um agrupamento pertence a uma só equipa, para os dados não se misturarem.
