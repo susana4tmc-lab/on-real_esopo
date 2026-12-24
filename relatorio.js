@@ -137,6 +137,13 @@ function numerosDoAno(ano) {
   junta(FR, 'a', i => i.correto); junta(AS, 'd', i => !i.sem_pressao);
   const fazFam = Object.entries(fz).map(([f, q]) => ({ f, a: pct(q.a), d: pct(q.d), na: q.a.n, nd: q.d.n, okd: q.d.ok })).sort((q, w) => (w.d ?? w.a ?? 0) - (q.d ?? q.a ?? 0));
   const situacoes = [1, 2].flatMap(n => ['s1', 's2', 's3', 's4'].map(q => { const alvo = GRELHA_CFG[n].alvo.includes(q); return { sessao: GRELHA_CFG[n].nome, t: GRELHA_CFG[n].rotulo[q].replace(/^S\d — /, ''), alvo, p: media(g(n).map(r => (alvo ? pctAlerta : pctVerde)(r, q))) }; })).filter(q => q.p !== null);
+  // Pares para o teste estatístico: um par por turma (o primeiro), para as observações serem independentes. Com pais, um par por sessão.
+  const paresT = (l, chave) => { const v = new Set(); return paresCha(l.filter(r => r.momento === 'PRE'), l.filter(r => r.momento === 'POS')).sort((q, w) => dia(q[1]).localeCompare(dia(w[1]))).filter(([, q]) => { const k = chave(q); return !v.has(k) && v.add(k); }); };
+  const kT = r => chaveAgr(r.agrupamento) + '|' + chaveAgr(r.escola) + '|' + normTurma(r.turma), pTur = paresT(semEE(D.cha), kT), pEE = paresT(D.cha.filter(ehEE), r => chaveAgr(r.agrupamento) + '|' + dia(r)), nMan = l => l.map(([q, w]) => [q.total_identificadas || 0, w.total_identificadas || 0]);
+  const sens1 = r => { const l = r.respostas.filter(i => blocoDe(i) === 'monitorizacao' && i.tipo === 'pressao'); return l.length ? l.filter(i => i.correto).length / l.length * 100 : null; }, sens2 = r => { const l = r.respostas.filter(i => blocoDe(i) === 'monitorizacao' && i.tipo !== 'respeito' && 'sem_pressao' in i); return l.length ? l.filter(i => !i.sem_pressao).length / l.length * 100 : null; };
+  const pri = l => { const o = {}; [...l].filter(temRespostas).sort((q, w) => dia(q).localeCompare(dia(w))).forEach(r => o[kT(r)] = o[kT(r)] || r); return o; }, F1 = pri(FR), F2 = pri(AS), pFaz = Object.keys(F1).filter(k => F2[k] && dia(F1[k]) <= dia(F2[k])).map(k => [sens1(F1[k]), sens2(F2[k])]).filter(q => q[0] !== null && q[1] !== null);
+  const testes = [['1.º ciclo: alerta na mesma situação, em %', 'turmas', anc.map(q => [q.a1, q.a2])], ['2.º ciclo: sensibilidade, em %', 'turmas', pFaz], ['3.º ciclo e secundário: manobras nomeadas', 'turmas', nMan(pTur)], ['Encarregados de educação: manobras nomeadas', 'sessões', nMan(pEE)]].filter(q => q[2].length).map(([n, u, l]) => { const { n: k, ...r } = testePares(l); return { n, u, k, ...r }; });
+  const mcn = pTur.length >= 10 ? (() => { const l = MANOBRAS_CHA.map(([k, nome]) => ({ nome, b: pTur.filter(([q, w]) => q[k] && !w[k]).length, c: pTur.filter(([q, w]) => !q[k] && w[k]).length })), h = holm(l.map(q => mcnemar(q.b, q.c))); return l.map((q, i) => ({ ...q, p: h[i] })); })() : null;
   // equipas e formações
   const eq = equipas.filter(e => e.id !== 'loures' && (e.criado_em || '').slice(0, 10) <= fim), novas = eq.filter(e => (e.criado_em || '').slice(0, 10) >= ini);
   const F = formacoes.filter(f => f.data >= ini && f.data <= fim), grupos = {}; F.forEach(f => Object.entries(f.formandos).forEach(([k, n]) => grupos[k] = (grupos[k] || 0) + n));
@@ -144,7 +151,7 @@ function numerosDoAno(ano) {
   return { ini, fim, ano, D, ciclos: ciclos.map(([c, l]) => ({ ...c, escolas: escolasDe(l).size })), total: cont.g.total + cont.f.total + cont.c3.total, turmas: cont.g.turmas + cont.f.turmas + cont.c3.turmas, semN: cont.g.semN + cont.f.semN + cont.c3.semN, escolas: escolasDe(nota).size, semEscola: nota.filter(r => !v(r.escola)).length, agr: agrDe(nota).size, pais,
     interesse: Object.entries(SESSAO_MAIL).map(([k, t]) => [t, D.interesse.filter(r => r.sessao === k).length]), nInteresse: D.interesse.length, anc, s1: sensEsp(g(1)), s2: sensEsp(g(2)),
     m1: { n: FR.filter(temRespostas).length, p: tipo('pressao'), r: tipo('respeito') }, m2: { n: AS.filter(temRespostas).length, p: pct(M2.pressao), r: pct(M2.respeito), a: pct(escolha) },
-    man: manobras(semEE(D.cha)), manEE: manobras(D.cha.filter(ehEE)), QC, QI, QE, doisModos, mat, pos, maisFalhadas, emo, comM1: comM1.length, mesmoDia, contos, nPiloto, reps: semEE(D.quiz).filter(ehRepeticao).length, escolhaFam: statsPor(AS, 'familia_ref', i => i.tipo !== 'respeito'), duv: tipo('engano'), fazFam, situacoes, cha: cha(semEE(D.cha)), chaEE: cha(D.cha.filter(ehEE)), qc: QC, qi: QI, eq, novas, F, grupos, porEquipa };
+    man: manobras(semEE(D.cha)), manEE: manobras(D.cha.filter(ehEE)), testes, mcn, QC, QI, QE, doisModos, mat, pos, maisFalhadas, emo, comM1: comM1.length, mesmoDia, contos, nPiloto, reps: semEE(D.quiz).filter(ehRepeticao).length, escolhaFam: statsPor(AS, 'familia_ref', i => i.tipo !== 'respeito'), duv: tipo('engano'), fazFam, situacoes, cha: cha(semEE(D.cha)), chaEE: cha(D.cha.filter(ehEE)), qc: QC, qi: QI, eq, novas, F, grupos, porEquipa };
 }
 
 const lista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0] || '';
@@ -158,6 +165,21 @@ function ganhosManobras(M, B, um, varios) {
   if (fal.length) F.push(`Reconhecidas em menos de metade: ${lista(fal.map(min))}.`);
   if (nun.length) F.push(`Não reconhecidas em nenhuma ${um}: ${lista(nun.map(min))}.`);
   F.forEach(p => B.push({ p }));
+}
+const pv = p => p < 0.001 ? '< 0,001' : p.toFixed(3).replace('.', ','), d1 = v => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace('-', '−');
+// Regras fixadas antes de haver resultados: menos de 6 pares, não se testa; 6 a 9, só Wilcoxon; 10 ou mais, t de Student emparelhado, confirmado pelo Wilcoxon.
+function testeEstatistico(x, B, p, t) {
+  if (!x.testes.length) return; B.push({ h2: 'Teste estatístico da diferença entre os dois momentos' });
+  p('Compara-se cada turma consigo própria, antes e depois da intervenção (amostras emparelhadas). O par é a turma, e não o aluno; nas sessões com encarregados de educação, é a sessão.');
+  t(['O que se compara', 'Pares', 'Diferença média (IC 95%)', 't de Student emparelhado', 'Wilcoxon', 'Efeito (d)'], x.testes.map(q => [q.n, q.k === 1 ? (q.u === 'turmas' ? '1 turma' : '1 sessão') : `${q.k} ${q.u}`, q.k > 1 && q.ic && q.k >= 6 ? `${d1(q.m)} (${d1(q.ic[0])} a ${d1(q.ic[1])})` : d1(q.m), q.k >= 10 && q.t !== null ? `t(${q.gl}) = ${q.t.toFixed(2).replace('.', ',').replace('-', '−')}; p ${q.p < 0.001 ? '' : '= '}${pv(q.p)}` : '—', q.k >= 6 ? `p ${q.w.p < 0.001 ? '' : '= '}${pv(q.w.p)}` : '—', q.k >= 10 && q.dz !== null ? d1(q.dz) : '—']));
+  x.testes.forEach(q => { const nome = q.n.split(':')[0];
+    if (q.k < 6) return p(`${nome}: com ${q.k === 1 ? '1 ' + (q.u === 'turmas' ? 'turma' : 'sessão') : q.k + ' ' + q.u}, ainda não se pode testar. São precisas pelo menos 6, e de preferência 10 ou mais.`);
+    const st = q.k >= 10 && q.p !== null ? q.p < 0.05 : null, sw = q.w.p < 0.05, sobe = q.m > 0 ? 'aumento' : q.m < 0 ? 'diminuição' : 'diferença';
+    if (st === null) p(`${nome}: ${sw ? `${sobe} estatisticamente significativ${sobe === 'aumento' ? 'o' : 'a'} (Wilcoxon, p < 0,05)` : 'sem diferença estatisticamente significativa (Wilcoxon)'}. Com poucos pares, a leitura é prudente.`);
+    else if (st === sw) p(`${nome}: ${st ? `${sobe} estatisticamente significativ${sobe === 'aumento' ? 'o' : 'a'} (p < 0,05), confirmad${sobe === 'aumento' ? 'o' : 'a'} pelos dois testes` : 'sem diferença estatisticamente significativa nos dois testes'}.`);
+    else p(`${nome}: os dois testes não coincidem. A diferença não se dá como demonstrada.`); });
+  if (x.mcn) { const l = x.mcn.filter(q => q.p < 0.05 && q.c > q.b); p('Manobra a manobra, no 3.º ciclo e secundário (teste de McNemar, com a correção de Holm por serem 11 comparações): ' + (l.length ? `aumento significativo em ${lista(l.map(q => q.nome.replace(/^./, c => c.toLowerCase())))}.` : 'nenhuma mudança é significativa isoladamente.')); }
+  p('Um valor de p inferior a 0,05 significa que uma diferença destas seria rara se nada tivesse mudado. Não prova que foi a sessão que a causou, porque não há grupo de comparação e o mesmo filme é visto duas vezes.' + (x.testes.some(q => q.n.startsWith('2.º')) ? ' No 2.º ciclo, as frases dos dois módulos são diferentes, o que pede mais prudência.' : ''));
 }
 const fr = q => q && q.n ? pc(Math.round(q.ok / q.n * 100)) + ` (n=${q.n})` : '—';
 // Alunos e pais lado a lado, famílias em todas as etapas, e o que reforçar.
@@ -240,6 +262,7 @@ function blocosDoRelatorio(ano, intro, cons) {
   if (x.cha.n) S.push(['3.º ciclo e secundário', 'Manobras nomeadas, em média', num(x.cha.pre), num(x.cha.pos), pts(Math.round((x.cha.pos - x.cha.pre) * 10) / 10)]);
   if (x.chaEE.n) S.push(['Encarregados de educação', 'Manobras nomeadas, em média', num(x.chaEE.pre), num(x.chaEE.pos), pts(Math.round((x.chaEE.pos - x.chaEE.pre) * 10) / 10)]);
   if (S.length) { B.push({ h2: 'Ganhos entre os dois momentos' }); t(['Grupo', 'O que se mede', '1.º momento', '2.º momento', 'Diferença'], S); if (S.some(l => /p\.p\./.test(l[4]))) p('p.p. = pontos percentuais.'); }
+  testeEstatistico(x, B, p, t);
   const SE = [['1.º ciclo, «A Raposa e o Corvo»', x.s1], ['1.º ciclo, «O Nome Secreto»', x.s2], ['2.º ciclo, Módulo 1', { n: x.m1.n, s: x.m1.p, e: x.m1.r }], ['2.º ciclo, Módulo 2', { n: x.m2.n, s: x.m2.p, e: x.m2.r }], ['3.º ciclo e sec., Quiz individual', x.QI], ['3.º ciclo e sec., Quiz coletivo', x.QC], ['Encarregados de educação, Quiz', x.QE]].filter(([, q]) => q.n && (q.s !== null || q.e !== null));
   if (SE.length) { B.push({ h2: 'Sensibilidade e especificidade' }); p('Sensibilidade é a capacidade de reconhecer a pressão quando ela existe. Especificidade é a capacidade de não ver pressão onde não há. Leem-se sempre em conjunto: quem responde sempre «há pressão» tem sensibilidade máxima e especificidade nula, porque não distingue nada.');
     t(['Grupo e ferramenta', 'Registos', 'Sensibilidade', 'Especificidade', 'Leitura'], SE.map(([n, q]) => [n, q.n, pc(q.s), pc(q.e), q.s === null || q.e === null ? 'Dados insuficientes' : q.s >= 50 && q.e >= 50 ? 'Distingue a pressão' : q.s >= 50 ? 'Vê pressão a mais' : q.e >= 50 ? 'Pressão que escapa' : 'Ainda não distingue']));
