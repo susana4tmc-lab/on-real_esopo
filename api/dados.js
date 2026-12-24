@@ -11,6 +11,7 @@ const TABELAS = {
   frases:     '/rest/v1/fazedor_frases?select=*&order=criado_em.desc',
   quiz:       '/rest/v1/quiz_radar?select=*&order=criado_em.desc',
   cha:        '/rest/v1/cena_cha_nomeacao?select=*&order=created_at.desc',
+  interesse:  '/rest/v1/interesse_pais?select=*&order=criado_em.desc',
 };
 
 export default async function handler(req, res) {

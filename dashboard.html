@@ -107,6 +107,7 @@
       <button class="proj-tab" onclick="mudarPainel('frases',this)">⚡ Fazedor — Frases de Pressão</button>
       <button class="proj-tab" onclick="mudarPainel('quiz',this)">📡 Quiz Radar</button>
       <button class="proj-tab" onclick="mudarPainel('cha',this)">🫖 A Cena do Chá</button>
+      <button class="proj-tab" onclick="mudarPainel('interesse',this)">👨‍👩‍👧 Interesse dos pais</button>
     </div>
 
     <!-- GRELHAS -->
@@ -272,6 +273,16 @@
         <div id="c-tabela" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
       </div>
     </div>
+
+    <!-- INTERESSE DOS PAIS -->
+    <div class="painel" id="painel-interesse">
+      <div class="indicadores" id="i-ind"></div>
+      <div class="tabela-wrap">
+        <div class="tabela-header"><h2>Interesse dos pais em sessões</h2><button class="export-btn" onclick="exportarInteresse()">⬇ Exportar Excel</button></div>
+        <p style="padding:10px 18px;font-size:.82rem;color:var(--cinza)">Conta quem carregou em «Tenho interesse» no e-mail, uma vez por telemóvel. É uma estimativa: alguns programas de e-mail abrem os links sozinhos. Não é possível saber quem recebeu ou leu o e-mail.</p>
+        <div id="i-tabela" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
+      </div>
+    </div>
   </main>
 </div>
 
@@ -279,8 +290,8 @@
 // Os dados são lidos através de /api/dados, protegido por login no servidor.
 // Nenhuma chave nem palavra-passe fica neste ficheiro.
 
-let dados = { grelhas:[], assertivas:[], frases:[], quiz:[], cha:[] };
-let filtrado = { grelhas:[], assertivas:[], frases:[], quiz:[], cha:[] };
+let dados = { grelhas:[], assertivas:[], frases:[], quiz:[], cha:[], interesse:[] };
+let filtrado = { grelhas:[], assertivas:[], frases:[], quiz:[], cha:[], interesse:[] };
 
 async function carregarTodos() {
   try { await carregarDados(); } finally { renderAlunosTotal(); }
@@ -309,6 +320,7 @@ function popularSelects(nome) {
   const p = nome[0];
   const agrup = [...new Set(dados[nome].map(d => d.agrupamento).filter(Boolean))].sort();
   const esc   = [...new Set(dados[nome].map(d => d.escola).filter(Boolean))].sort();
+  if (nome === 'interesse') return; // painel sem filtros
   const selA = document.getElementById(p + '-agrup');
   const selE = document.getElementById(p + '-escola');
   agrup.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; selA.appendChild(o); });
@@ -447,6 +459,30 @@ function renderizar(nome) {
   if (nome === 'frases')     renderFrases();
   if (nome === 'quiz')       renderQuiz();
   if (nome === 'cha')        renderCha();
+  if (nome === 'interesse')  renderInteresse();
+}
+
+// ── Interesse dos pais em sessões (página interesse.html, a partir do e-mail) ──
+const SESSAO_MAIL = { raposa:'A Raposa e o Corvo', nome:'O Nome Secreto', fazedor:'O Fazedor e a Ampulheta', cha:'A Cena do Chá' };
+function linhasInteresse() {
+  return Object.entries(SESSAO_MAIL).map(([k, sessao]) => {
+    const r = dados.interesse.filter(d => d.sessao === k);
+    return { sessao, inter: r.length, ultima: r.map(d => d.criado_em || '').sort().pop() || '' };
+  });
+}
+function renderInteresse() {
+  const L = linhasInteresse();
+  document.getElementById('i-ind').innerHTML = `
+    <div class="ind-card verde"><div class="num">${dados.interesse.length}</div><div class="label">Pais com interesse</div></div>`;
+  const t = document.getElementById('i-tabela'); t.className = '';
+  t.innerHTML = `<div class="tabela-scroll"><table>
+    <thead><tr><th>E-mail da sessão</th><th>Têm interesse</th><th>Último registo</th></tr></thead>
+    <tbody>${L.map(l => `<tr><td>${l.sessao}</td><td><strong>${l.inter}</strong></td><td>${l.ultima.slice(0,10) || '—'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function exportarInteresse() {
+  const wb = XLSX.utils.book_new(), L = linhasInteresse();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['E-mail da sessão','Têm interesse','Último registo'], ...L.map(l => [l.sessao, l.inter, l.ultima.slice(0,10)])]), 'Interesse dos pais');
+  XLSX.writeFile(wb, 'ONREAL_Interesse_Pais_' + new Date().toISOString().slice(0,10) + '.xlsx');
 }
 
 const MANOBRAS_CHA = [
