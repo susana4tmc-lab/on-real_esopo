@@ -20,11 +20,21 @@
   const limpa = (t) => String(t || '').toUpperCase().replace(/[\s.ºª°]/g, '').slice(0, 24);
   const ordem = (a, b) => (parseInt(a) || 99) - (parseInt(b) || 99) || a.localeCompare(b, 'pt', { numeric: true });
   let n = 0;
+  // «7.º A, B, C e D», «7.º: T1, T2» ou «7.º A B C»: o ano escrito uma só vez vale para as turmas seguintes da mesma linha.
+  const comAno = (linha) => {
+    let l = linha, ano = '';
+    if (/^\s*\d{1,2}\s*[.ºª°]/.test(l) || /^\s*\d{1,2}\s*[:,A-Za-z]/.test(l)) l = l.replace(/\s+e\s+/g, ',').replace(/^(\s*\d{1,2}\s*[.ºª°]*\s*(?:ano)?)\s*:/i, '$1,').replace(/^(\s*\d{1,2}\s*[.ºª°]*\s*(?:ano\s+)?)((?:[A-Za-z]\d{0,2}\s+)+[A-Za-z]\d{0,2})\s*$/, (_, y, r) => y + ',' + r.trim().split(/\s+/).join(','));
+    return l.split(/[,;]/).map((x) => {
+      const y = x.match(/^\s*(\d{1,2})(?!\d)/);
+      if (y) { ano = y[1]; return /^\s*\d{1,2}\s*[.ºª°]*\s*(ano)?\s*$/i.test(x) ? '' : x; }
+      return ano && /^\s*([A-Za-z]|[A-Za-z]{1,3}\s?\d{1,2})\s*$/.test(x) ? ano + x.trim() : x;
+    });
+  };
   // Lê uma lista escrita ou colada: do Excel (colunas), de um PDF («5.º A  5.º ano  20») ou à mão («7A, 7B»).
-  window.leLista = (texto) => String(texto || '').split(/[\n,;]/).flatMap((l) => {
+  window.leLista = (texto) => String(texto || '').split('\n').flatMap(comAno).flatMap((l) => {
     let x = l.replace(/\u00a0/g, ' ').trim().split(/\t|\s{2,}/)[0]; // só a primeira coluna
     x = x.replace(/\s+(\d{1,2}\s*[.ºª°]*\s*ano|pr[ée][- ]?escolar)\b.*$/i, '').replace(/^turma\s+(?=\S)/i, '').trim();
-    if (!x || /^(turmas?|total|n[ií]vel|p[áa]gina|n\.?[ºo°])\b/i.test(x) || /^\d+$/.test(x) || /\(\d+ turmas?\)/i.test(x)) return [];
+    if (!x || /^(turmas?|total|n[ií]vel|p[áa]gina|n\.?[ºo°])\b/i.test(x) || /^\d+\s*[.ºª°]*\s*(ano)?$/i.test(x) || /\(\d+ turmas?\)/i.test(x)) return [];
     const m = x.match(/\d{1,2}\s*[.ºª°]*\s*[A-Za-z]\d{0,2}(?=\s|$)/g); // «5A 5B 5C» na mesma linha
     return (m && m.length > 1 ? m : [x]).map(limpa);
   }).filter(Boolean);
