@@ -172,6 +172,7 @@ function testeEstatistico(x, B, p, t) {
   if (!x.testes.length) return; B.push({ h2: 'Teste estatístico da diferença entre os dois momentos' });
   p('Compara-se cada turma consigo própria, antes e depois da intervenção (amostras emparelhadas). O par é a turma, e não o aluno; nas sessões com encarregados de educação, é a sessão.');
   t(['O que se compara', 'Pares', 'Diferença média (IC 95%)', 't de Student emparelhado', 'Wilcoxon', 'Efeito (d)'], x.testes.map(q => [q.n, q.k === 1 ? (q.u === 'turmas' ? '1 turma' : '1 sessão') : `${q.k} ${q.u}`, q.k > 1 && q.ic && q.k >= 6 ? `${d1(q.m)} (${d1(q.ic[0])} a ${d1(q.ic[1])})` : d1(q.m), q.k >= 10 && q.t !== null ? `t(${q.gl}) = ${q.t.toFixed(2).replace('.', ',').replace('-', '−')}; p ${q.p < 0.001 ? '' : '= '}${pv(q.p)}` : '—', q.k >= 6 ? `p ${q.w.p < 0.001 ? '' : '= '}${pv(q.w.p)}` : '—', q.k >= 10 && q.dz !== null ? d1(q.dz) : '—']));
+  const c3 = x.testes.find(q => q.n.startsWith('3.º')); if (c3 && x.cha.n > c3.k) p('Uma turma que repetiu a sessão entra só uma vez no teste, com o primeiro registo. Por isso, a diferença média pode não ser igual à do quadro dos ganhos, que conta todas as sessões.');
   x.testes.forEach(q => { const nome = q.n.split(':')[0];
     if (q.k < 6) return p(`${nome}: com ${q.k === 1 ? '1 ' + (q.u === 'turmas' ? 'turma' : 'sessão') : q.k + ' ' + q.u}, ainda não se pode testar. São precisas pelo menos 6, e de preferência 10 ou mais.`);
     const st = q.k >= 10 && q.p !== null ? q.p < 0.05 : null, sw = q.w.p < 0.05, sobe = q.m > 0 ? 'aumento' : q.m < 0 ? 'diminuição' : 'diferença';
