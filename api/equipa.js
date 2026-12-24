@@ -9,6 +9,7 @@ export default function handler(req, res) {
   return responde(res, async () => {
     const auth = req.headers.authorization || '';
     if (!auth.startsWith('Basic ')) {
+      res.setHeader('Access-Control-Allow-Origin', '*'); // as ferramentas estão noutros endereços
       const e = await procura(String(req.query.e || ''));
       return e?.ativa ? res.status(200).json(ficha(e)) : res.status(404).json({ erro: 'Equipa não encontrada' });
     }

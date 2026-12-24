@@ -104,9 +104,14 @@
   .eq .ac { display: flex; gap: 8px; flex-wrap: wrap; }
   .eq .ac button { padding: 8px 14px; border: 1.5px solid var(--borda); border-radius: 8px; background: white; color: var(--roxo); font: 700 .82rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
   .eq .ac .perigo { color: var(--vermelho); }
-  #cred { margin: auto; border: 0; border-radius: 16px; padding: 24px; width: min(92vw, 520px); }
-  #cred::backdrop { background: rgba(26,26,46,.6); }
-  #cred h2 { color: var(--roxo); font-size: 1.2rem; margin-bottom: 8px; }
+  #ed .ag { border: 1px solid var(--borda); border-radius: 10px; padding: 12px; margin: 12px 0; }
+  #ed label { display: block; font-size: .8rem; font-weight: 700; color: var(--cinza); margin: 6px 0 4px; }
+  #ed input, #ed textarea { width: 100%; border: 1.5px solid var(--borda); border-radius: 8px; padding: 9px; font: 1rem 'Segoe UI', system-ui, sans-serif; }
+  #ed .tira { border: 0; background: none; color: var(--vermelho); font-weight: 700; padding: 8px 0 0; cursor: pointer; }
+  #ed { max-height: 88vh; overflow: auto; }
+  #cred, #ed { margin: auto; border: 0; border-radius: 16px; padding: 24px; width: min(92vw, 520px); }
+  #cred::backdrop, #ed::backdrop { background: rgba(26,26,46,.6); }
+  #cred h2, #ed h2 { color: var(--roxo); font-size: 1.2rem; margin-bottom: 8px; }
   #cred pre { white-space: pre-wrap; background: var(--fundo); border: 1px solid var(--borda); border-radius: 10px; padding: 14px; margin: 14px 0; font: .92rem/1.55 'Segoe UI', system-ui, sans-serif; }
   @media (max-width: 640px) { header { flex-direction: column; align-items: flex-start; gap: 10px; } }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -121,6 +126,7 @@
   </header>
 
   <main id="p-dash">
+    <div class="filtros"><div class="filtro"><label for="i-equipa">Equipa</label><select id="i-equipa" onchange="aplicarEquipa()"><option value="">Todas as equipas</option></select></div><p style="font-size:.82rem;color:var(--cinza);flex:1;min-width:220px">Aplica-se a todos os separadores e aos ficheiros Excel.</p></div>
     <div id="alunos-total" style="background:white; border:1px solid var(--borda); border-left:6px solid var(--roxo); border-radius:12px; padding:14px 18px; margin-bottom:16px; font-size:.95rem"></div>
     <div class="proj-tabs">
       <button class="proj-tab active" onclick="mudarPainel('grelhas',this)">📋 Contos, Capas e Carapaças</button>
@@ -297,7 +303,6 @@
 
     <!-- INTERESSE DOS PAIS -->
     <div class="painel" id="painel-interesse">
-      <div class="filtros"><div class="filtro"><label for="i-equipa">Equipa</label><select id="i-equipa" onchange="renderInteresse()"><option value="">Todas</option></select></div></div>
       <div class="indicadores" id="i-ind"></div>
       <div class="tabela-wrap">
         <div class="tabela-header"><h2>Interesse dos pais em sessões</h2><button class="export-btn" onclick="exportarInteresse()">⬇ Exportar Excel</button></div>
@@ -311,6 +316,7 @@
     <p id="eq-erro" class="eq-erro" role="alert" hidden></p>
     <div id="eq-lista" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
   </main>
+  <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p>Um agrupamento por caixa. As escolas, uma por linha.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
   <dialog id="cred" aria-labelledby="cred-t"><h2 id="cred-t"></h2><p>Copia agora esta mensagem e envia-a à equipa. <b>A palavra-passe só aparece esta vez.</b> Se se perder, crias outra.</p><pre id="cred-msg"></pre><button type="button" class="filtrar-btn" id="cred-copia">📋 Copiar a mensagem</button> <button type="button" class="limpar-btn" id="cred-fecha">Fechar</button></dialog>
 </div>
 
@@ -319,6 +325,7 @@
 // Nenhuma chave nem palavra-passe fica neste ficheiro.
 
 let dados = { grelhas:[], assertivas:[], frases:[], quiz:[], cha:[], interesse:[] };
+let todos = {}; // tudo o que veio da base de dados; «dados» é só a equipa escolhida
 let filtrado = { grelhas:[], assertivas:[], frases:[], quiz:[], cha:[], interesse:[] };
 
 async function carregarTodos() {
@@ -331,7 +338,7 @@ async function carregarDados() {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const lista = await r.json();
       if (!Array.isArray(lista)) throw new Error('Resposta inesperada');
-      dados[nome] = lista;
+      todos[nome] = lista; dados[nome] = lista;
       filtrado[nome] = aplicarPublico([...lista], nome[0]);
       popularSelects(nome);
       renderizar(nome);
@@ -351,6 +358,7 @@ function popularSelects(nome) {
   if (nome === 'interesse') return; // painel sem filtros
   const selA = document.getElementById(p + '-agrup');
   const selE = document.getElementById(p + '-escola');
+  [selA, selE].forEach(s => { if (s) s.length = 1; }); // fica só «Todos»: a lista muda com a equipa
   agrup.forEach(a => { const o = document.createElement('option'); o.value = a; o.textContent = a; selA.appendChild(o); });
   esc.forEach(e => { const o = document.createElement('option'); o.value = e; o.textContent = e; selE.appendChild(o); });
 }
@@ -496,10 +504,29 @@ const SESSAO_MAIL = { raposa:'A Raposa e o Corvo', nome:'O Nome Secreto', fazedo
 const equipaDe = d => d.equipa || 'loures';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let equipas = [];
+// Nas sessões, a equipa é a dona do agrupamento. «Outro» e vazio só existiam em Loures.
+const chaveAgr = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+function equipaDoRegisto(nome, r) {
+  if (nome === 'interesse') return equipaDe(r);
+  const sem = /^SEM AGRUPAMENTO \(([a-z0-9-]+)\)$/i.exec(r.agrupamento || '');
+  if (sem) return sem[1].toLowerCase();
+  const a = chaveAgr(r.agrupamento);
+  if (!a || a === 'OUTRO' || a === '—') return 'loures';
+  return (equipas.find(e => e.escolas.some(x => chaveAgr(x.agrupamento) === a)) || { id: '?' }).id;
+}
+function aplicarEquipa() {
+  const so = document.getElementById('i-equipa').value;
+  Object.keys(todos).forEach(n => {
+    dados[n] = so ? todos[n].filter(r => equipaDoRegisto(n, r) === so) : todos[n];
+    filtrado[n] = aplicarPublico([...dados[n]], n[0]); popularSelects(n);
+    if (n === 'interesse') renderizar(n); else limpar(n);
+  });
+  renderAlunosTotal();
+}
 const nomeEquipa = id => (equipas.find(e => e.id === id) || {}).nome || id;
 function linhasInteresse() {
   const so = document.getElementById('i-equipa').value;
-  const ids = [...new Set([...equipas.map(e => e.id), ...dados.interesse.map(equipaDe)])].filter(id => !so || id === so);
+  const ids = [...new Set([...equipas.map(e => e.id), ...(todos.interesse || []).map(equipaDe)])].filter(id => !so || id === so);
   return ids.flatMap(id => Object.entries(SESSAO_MAIL).map(([k, sessao]) => {
     const r = dados.interesse.filter(d => d.sessao === k && equipaDe(d) === id);
     return { equipa: nomeEquipa(id), sessao, inter: r.length, ultima: r.map(d => d.criado_em || '').sort().pop() || '' };
@@ -519,7 +546,7 @@ function renderInteresse() {
 function exportarInteresse() {
   const wb = XLSX.utils.book_new(), L = linhasInteresse(), so = document.getElementById('i-equipa').value;
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Equipa','E-mail da sessão','Têm interesse','Último registo'], ...L.map(l => [l.equipa, l.sessao, l.inter, l.ultima.slice(0,10)])]), 'Interesse dos pais');
-  XLSX.writeFile(wb, 'ONREAL_Interesse_Pais_' + (so ? so + '_' : '') + new Date().toISOString().slice(0,10) + '.xlsx');
+  XLSX.writeFile(wb, 'ONREAL_Interesse_Pais_' + (so ? (so === '?' ? 'sem-equipa' : so) + '_' : '') + new Date().toISOString().slice(0,10) + '.xlsx');
 }
 
 // ── Equipas do projeto ──
@@ -540,21 +567,21 @@ async function carregarEquipas() {
   try {
     equipas = await pedirEquipas();
     const s = $e('i-equipa'), v = s.value;
-    s.innerHTML = '<option value="">Todas</option>' + equipas.map(e => `<option value="${e.id}">${esc(e.nome)}</option>`).join(''); s.value = v;
-    renderEquipas(); renderInteresse();
+    s.innerHTML = '<option value="">Todas as equipas</option>' + equipas.map(e => `<option value="${e.id}">${esc(e.nome)}</option>`).join('') + (Object.entries(todos).some(([k, l]) => l.some(r => equipaDoRegisto(k, r) === '?')) ? '<option value="?">Sem equipa (rever o agrupamento)</option>' : ''); s.value = v; if (s.selectedIndex < 0) s.value = '';
+    renderEquipas(); aplicarEquipa();
   } catch (e) { $e('eq-lista').innerHTML = '<div class="sem-dados">' + esc(e.message) + '</div>'; }
 }
 function renderEquipas() {
   $e('eq-lista').className = '';
   $e('eq-lista').innerHTML = equipas.map(e => {
-    const n = dados.interesse.filter(d => equipaDe(d) === e.id).length, eu = e.id === 'loures';
+    const n = (todos.interesse || []).filter(d => equipaDe(d) === e.id).length, eu = e.id === 'loures';
     const ag = e.escolas.map(a => esc(a.agrupamento) + (a.escolas.length ? ' (' + a.escolas.length + (a.escolas.length === 1 ? ' escola)' : ' escolas)') : '')).join(', ');
     return `<section class="eq${e.ativa ? '' : ' susp'}" data-id="${e.id}"><h2>${esc(e.nome)} ${eu ? '<span class="badge badge-verd">Coordenação</span>' : e.ativa ? '<span class="badge badge-verd">Ativa</span>' : '<span class="badge badge-verm">Suspensa</span>'}</h2>
       <ul>${eu ? '' : `<li>Login: <b>${e.id}</b></li>`}
       <li>${e.formulario ? `✅ Formulário dos pais ligado · <a href="${e.formulario}" target="_blank" rel="noopener">abrir</a>` : '⚠️ Ainda sem formulário dos pais: não consegue copiar os e-mails'}</li>
       <li>${ag ? '🏫 ' + ag : '⚠️ Ainda sem agrupamentos'}</li>
       <li>👨‍👩‍👧 Pais com interesse: <b>${n}</b></li></ul>
-      ${eu ? '' : `<div class="ac"><button data-a="senha">🔑 Nova palavra-passe</button><button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>${e.ativa ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
+      ${eu ? '<div class="ac"><button data-a="editar">✏️ Escolas</button></div>' : `<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="senha">🔑 Nova palavra-passe</button><button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>${e.ativa ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
   }).join('');
 }
 function mostrarCredenciais(e, senha) {
@@ -562,6 +589,24 @@ function mostrarCredenciais(e, senha) {
   $e('cred-msg').textContent = `Acesso ao Portal ON-RE@L\n\nPortal: https://portal-on-real.vercel.app/\nLogin: ${e.id}\nPalavra-passe: ${senha}\n\nAo entrar pela primeira vez, abram «A minha equipa» e liguem o vosso formulário e as vossas escolas.\nEste acesso é só da vossa equipa: não o partilhem com outras.`;
   $e('cred').showModal();
 }
+function poeAgr(a) {
+  const d = document.createElement('div'); d.className = 'ag';
+  d.innerHTML = '<label>Agrupamento<input maxlength="80"></label><label>Escolas<textarea rows="4"></textarea></label><button type="button" class="tira">Tirar este agrupamento</button>';
+  d.querySelector('input').value = a.agrupamento; d.querySelector('textarea').value = a.escolas.join('\n');
+  d.querySelector('.tira').onclick = () => d.remove(); $e('ed-lista').append(d); return d;
+}
+function editarEscolas(e) {
+  $e('ed-t').textContent = 'Escolas de ' + e.nome; $e('ed-lista').replaceChildren(); $e('ed-erro').hidden = true;
+  (e.escolas.length ? e.escolas : [{ agrupamento: '', escolas: [] }]).forEach(poeAgr);
+  $e('ed-guarda').onclick = async () => {
+    const escolas = [...document.querySelectorAll('#ed .ag')].map(d => ({ agrupamento: d.querySelector('input').value, escolas: d.querySelector('textarea').value.split('\n') })).filter(x => x.agrupamento.trim() || x.escolas.some(y => y.trim()));
+    try { await pedirEquipas({ acao: 'escolas', id: e.id, escolas }); $e('ed').close(); await carregarEquipas(); }
+    catch (x) { $e('ed-erro').textContent = x.message; $e('ed-erro').hidden = false; }
+  };
+  $e('ed').showModal();
+}
+$e('ed-mais').onclick = () => poeAgr({ agrupamento: '', escolas: [] }).querySelector('input').focus();
+$e('ed-fecha').onclick = () => $e('ed').close();
 $e('cred-fecha').onclick = () => { $e('cred').close(); $e('cred-msg').textContent = ''; };
 $e('cred-copia').onclick = async ev => { const b = ev.currentTarget; try { await navigator.clipboard.writeText($e('cred-msg').textContent); b.textContent = '✓ Copiada'; } catch (x) { getSelection().selectAllChildren($e('cred-msg')); b.textContent = 'Está selecionada: copia'; } setTimeout(() => b.textContent = '📋 Copiar a mensagem', 3000); };
 $e('nova').onsubmit = async ev => {
@@ -571,11 +616,12 @@ $e('nova').onsubmit = async ev => {
 };
 $e('eq-lista').onclick = async ev => {
   const b = ev.target.closest('button[data-a]'); if (!b) return;
-  const e = equipas.find(x => x.id === b.closest('.eq').dataset.id), a = b.dataset.a, n = dados.interesse.filter(d => equipaDe(d) === e.id).length;
+  const e = equipas.find(x => x.id === b.closest('.eq').dataset.id), a = b.dataset.a, n = (todos.interesse || []).filter(d => equipaDe(d) === e.id).length;
+  if (a === 'editar') return editarEscolas(e);
   const p = { senha: `Criar uma palavra-passe nova para ${e.nome}? A antiga deixa de funcionar.`, ativa: e.ativa ? `Suspender ${e.nome}? Deixa de entrar no portal, dentro de um minuto. Os dados ficam guardados.` : '', apagar: `Apagar ${e.nome} de vez? Apaga também ${n} registo(s) de interesse dos pais desta equipa. Não se pode desfazer.` }[a];
   if (p && !confirm(p)) return;
   b.disabled = true; erroEquipas();
-  try { const d = await pedirEquipas({ acao: a, id: e.id, ativa: !e.ativa }); if (d.senha) mostrarCredenciais(d.equipa, d.senha); if (a === 'apagar') dados.interesse = dados.interesse.filter(r => equipaDe(r) !== e.id); await carregarEquipas(); }
+  try { const d = await pedirEquipas({ acao: a, id: e.id, ativa: !e.ativa }); if (d.senha) mostrarCredenciais(d.equipa, d.senha); if (a === 'apagar') todos.interesse = (todos.interesse || []).filter(r => equipaDe(r) !== e.id); await carregarEquipas(); }
   catch (x) { erroEquipas(x.message); b.disabled = false; }
 };
 
@@ -688,7 +734,8 @@ function renderAlunosTotal() {
   // 3.º Ciclo e Secundário: Cena do Chá + Quiz Radar, pela mesma turma (agrupamento + turma)
   const t3 = {};
   semEE(dados.cha).forEach(r => { const k = kAgr(r); t3[k] = Math.max(t3[k] || 0, nAl(r)); });
-  const q = alunosQuiz(semEE(dados.quiz));
+  // As repetições fora da sessão não são alunos novos: não entram na conta.
+  const q = alunosQuiz(semEE(dados.quiz).filter(r => !ehRepeticao(r)));
   Object.entries(q).forEach(([k, v]) => { t3[k] = Math.max(t3[k] || 0, v.col, v.ind); });
   const v3 = Object.values(t3);
   const c3 = { total: v3.reduce((a, b) => a + b, 0), turmas: v3.length, semN: v3.filter(v => !v).length };
@@ -1465,7 +1512,8 @@ function exportar(nome) {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = rows[0].map(() => ({ wch: 18 }));
   XLSX.utils.book_append_sheet(wb, ws, wsName);
-  XLSX.writeFile(wb, filename);
+  const so = document.getElementById('i-equipa').value;
+  XLSX.writeFile(wb, so ? filename.replace(/(\.xlsx)$/, '_' + (so === '?' ? 'sem-equipa' : so) + '$1') : filename);
 }
 
 carregarTodos().then(carregarEquipas);
