@@ -587,7 +587,7 @@ function renderOrigem() {
   cx.hidden = !L.some(e => 'origem' in e); if (cx.hidden) return;
   const n = k => L.filter(e => (e.origem || '') === k).length, falta = n('');
   cx.innerHTML = `<b>${n('boas-praticas')}</b> ${n('boas-praticas') === 1 ? 'equipa veio' : 'equipas vieram'} pela divulgação das Boas Práticas (DGS), em ${L.length}`
-    + `<small>${Object.entries(ORIGENS).slice(1).map(([k, t]) => t + ': ' + n(k)).join(' · ')}${falta ? ' · Por responder: ' + falta : ''}</small>`;
+    + `<small>${Object.entries(ORIGENS).slice(1).map(([k, t]) => t + ': ' + n(k)).join(' · ')}${falta ? ' · Ainda não entraram no Portal: ' + falta : ''}</small>`;
 }
 function renderEquipas() {
   renderOrigem();
@@ -599,7 +599,7 @@ function renderEquipas() {
       <ul>${eu ? '' : `<li>Login: <b>${e.id}</b></li>`}
       <li>${e.formulario ? `✅ Formulário dos pais ligado · <a href="${e.formulario}" target="_blank" rel="noopener">abrir</a>` : '⚠️ Ainda sem formulário dos pais: não consegue copiar os e-mails'}</li>
       <li>${ag ? '🏫 ' + ag : '⚠️ Ainda sem agrupamentos'}</li>
-      ${eu || !('origem' in e) ? '' : `<li><label>🧭 Conheceu o projeto por: <select data-origem><option value="" disabled${e.origem ? '' : ' selected'}>Ainda não respondeu</option>${Object.entries(ORIGENS).map(([k, t]) => `<option value="${k}"${e.origem === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></li>`}
+      ${eu || !('origem' in e) ? '' : `<li><label>🧭 Conheceu o projeto por: <select data-origem><option value="" disabled${e.origem ? '' : ' selected'}>Responde ao entrar no Portal</option>${Object.entries(ORIGENS).map(([k, t]) => `<option value="${k}"${e.origem === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></li>`}
       <li>👨‍👩‍👧 Registos de interesse dos pais: <b>${n}</b></li></ul>
       ${eu ? '<div class="ac"><button data-a="editar">✏️ Escolas</button></div>' : `<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="senha">🔑 Nova palavra-passe</button><button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>${e.ativa ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
   }).join('');

@@ -24,6 +24,7 @@ export default function handler(req, res) {
     if ('origem' in d) body.origem = validaOrigem(d.origem);
     if ('formulario' in d) body.formulario = await validaFormulario(d.formulario, e.id);
     if ('escolas' in d) { body.escolas = validaEscolas(d.escolas); await agrupamentoLivre(body.escolas, e.id); }
+    if ('origem' in e && !e.origem && !body.origem) return res.status(400).json({ erro: 'Primeiro, digam-nos como conheceram o projeto.' });
     if (!Object.keys(body).length) return res.status(400).json({ erro: 'Nada para guardar' });
     return res.status(200).json(minha((await supa('?id=eq.' + e.id, { method: 'PATCH', body }))[0]));
   });
