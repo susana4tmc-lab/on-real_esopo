@@ -956,6 +956,9 @@ function mudarSessao(id, btn) {
 }
 
 // ── EXPORTAR ──────────────────────────────────────────────────
+// O portal abre a grelha já na sessão certa: #raposa (Sessão 1) ou #nome-secreto (Sessão 2).
+if (location.hash === '#nome-secreto') mudarSessao('s2', document.querySelectorAll('.tab-btn')[1]);
+
 function dadosSessao(sess) {
   const prefix = sess + '-';
   const agrupamento = document.getElementById(prefix + 'agrupamento').value || '—';
