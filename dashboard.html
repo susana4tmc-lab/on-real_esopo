@@ -319,10 +319,11 @@
     <p id="eq-erro" class="eq-erro" role="alert" hidden></p>
     <div id="eq-lista" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
   </main>
-  <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p>Um agrupamento por caixa. Uma escola por linha, com as turmas a seguir a dois pontos:<br><b>EB EXEMPLO: 7A, 7B, 8A</b><br>Com as turmas escritas aqui, nas sessões escolhem-se numa lista, e não há enganos.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
+  <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p><b>Três passos:</b> 1. o nome do agrupamento; 2. cada escola; 3. as turmas, escolhendo o ano e tocando nas letras. No fim, «Guardar».<br>Nas sessões, escola e turma passam a escolher-se numa lista.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
   <dialog id="cred" aria-labelledby="cred-t"><h2 id="cred-t"></h2><p>Copia agora esta mensagem e envia-a à equipa. <b>A palavra-passe só aparece esta vez.</b> Se se perder, crias outra.</p><pre id="cred-msg"></pre><button type="button" class="filtrar-btn" id="cred-copia">📋 Copiar a mensagem</button> <button type="button" class="limpar-btn" id="cred-fecha">Fechar</button></dialog>
 </div>
 
+<script src="/turmas.js"></script>
 <script>
 // Os dados são lidos através de /api/dados, protegido por login no servidor.
 // Nenhuma chave nem palavra-passe fica neste ficheiro.
@@ -541,15 +542,15 @@ function renderInteresse() {
   L.forEach(l => por[l.equipa] = (por[l.equipa] || 0) + l.inter);
   const cartao = (n, t) => `<div class="ind-card verde"><div class="num">${n}</div><div class="label">${esc(t)}</div></div>`;
   const P = Object.entries(por);
-  document.getElementById('i-ind').innerHTML = (P.length > 1 ? cartao(L.reduce((a, l) => a + l.inter, 0), 'Pais com interesse, todas as equipas') : '') + P.map(([e, n]) => cartao(n, P.length > 1 ? e : 'Pais com interesse · ' + e)).join('');
+  document.getElementById('i-ind').innerHTML = (P.length > 1 ? cartao(L.reduce((a, l) => a + l.inter, 0), 'Registos de interesse, todas as equipas') : '') + P.map(([e, n]) => cartao(n, P.length > 1 ? e : 'Registos de interesse · ' + e)).join('');
   const t = document.getElementById('i-tabela'); t.className = '';
   t.innerHTML = `<div class="tabela-scroll"><table>
-    <thead><tr><th>Equipa</th><th>E-mail da sessão</th><th>Têm interesse</th><th>Último registo</th></tr></thead>
+    <thead><tr><th>Equipa</th><th>E-mail da sessão</th><th>Registos de interesse</th><th>Último registo</th></tr></thead>
     <tbody>${L.map(l => `<tr><td>${esc(l.equipa)}</td><td>${l.sessao}</td><td><strong>${l.inter}</strong></td><td>${l.ultima.slice(0,10) || '—'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function exportarInteresse() {
   const wb = XLSX.utils.book_new(), L = linhasInteresse(), so = document.getElementById('i-equipa').value;
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Equipa','E-mail da sessão','Têm interesse','Último registo'], ...L.map(l => [l.equipa, l.sessao, l.inter, l.ultima.slice(0,10)])]), 'Interesse dos pais');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Equipa','E-mail da sessão','Registos de interesse','Último registo'], ...L.map(l => [l.equipa, l.sessao, l.inter, l.ultima.slice(0,10)])]), 'Interesse dos pais');
   XLSX.writeFile(wb, 'ONREAL_Interesse_Pais_' + (so ? (so === '?' ? 'sem-equipa' : so) + '_' : '') + new Date().toISOString().slice(0,10) + '.xlsx');
 }
 
@@ -584,7 +585,7 @@ function renderEquipas() {
       <ul>${eu ? '' : `<li>Login: <b>${e.id}</b></li>`}
       <li>${e.formulario ? `✅ Formulário dos pais ligado · <a href="${e.formulario}" target="_blank" rel="noopener">abrir</a>` : '⚠️ Ainda sem formulário dos pais: não consegue copiar os e-mails'}</li>
       <li>${ag ? '🏫 ' + ag : '⚠️ Ainda sem agrupamentos'}</li>
-      <li>👨‍👩‍👧 Pais com interesse: <b>${n}</b></li></ul>
+      <li>👨‍👩‍👧 Registos de interesse dos pais: <b>${n}</b></li></ul>
       ${eu ? '<div class="ac"><button data-a="editar">✏️ Escolas</button></div>' : `<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="senha">🔑 Nova palavra-passe</button><button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>${e.ativa ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
   }).join('');
 }
@@ -595,15 +596,15 @@ function mostrarCredenciais(e, senha) {
 }
 function poeAgr(a) {
   const d = document.createElement('div'); d.className = 'ag';
-  d.innerHTML = '<label>Agrupamento<input maxlength="80"></label><label>Escolas e turmas<textarea rows="6"></textarea></label><button type="button" class="tira">Tirar este agrupamento</button>';
-  d.querySelector('input').value = a.agrupamento; d.querySelector('textarea').value = a.escolas.map(e=>e+(((a.turmas||{})[e]||[]).length?': '+a.turmas[e].join(', '):'')).join('\n');
+  d.innerHTML = '<label>1. Agrupamento<input class="ag-n" maxlength="80"></label><button type="button" class="tira">Tirar este agrupamento</button>';
+  d.querySelector('input').value = a.agrupamento; poeEscolas(d, a); d.append(d.querySelector('.tira'));
   d.querySelector('.tira').onclick = () => d.remove(); $e('ed-lista').append(d); return d;
 }
 function editarEscolas(e) {
   $e('ed-t').textContent = 'Escolas de ' + e.nome; $e('ed-lista').replaceChildren(); $e('ed-erro').hidden = true;
   (e.escolas.length ? e.escolas : [{ agrupamento: '', escolas: [] }]).forEach(poeAgr);
   $e('ed-guarda').onclick = async () => {
-    const escolas = [...document.querySelectorAll('#ed .ag')].map(d => ({ agrupamento: d.querySelector('input').value, escolas: d.querySelector('textarea').value.split('\n') })).filter(x => x.agrupamento.trim() || x.escolas.some(y => y.trim()));
+    const escolas = [...document.querySelectorAll('#ed .ag')].map(d => ({ agrupamento: d.querySelector('.ag-n').value, escolas: leEscolas(d) })).filter(x => x.agrupamento.trim() || x.escolas.some(y => y.trim()));
     try { await pedirEquipas({ acao: 'escolas', id: e.id, escolas }); $e('ed').close(); await carregarEquipas(); }
     catch (x) { $e('ed-erro').textContent = x.message; $e('ed-erro').hidden = false; }
   };

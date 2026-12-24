@@ -36,8 +36,18 @@ export default async function handler(req, res) {
   if (chave.startsWith('eyJ')) headers.Authorization = 'Bearer ' + chave; // chave antiga "service_role"
 
   try {
-    const r = await fetch(SUPA + caminho, { headers });
-    let corpo = await r.text();
+    // O Supabase devolve no máximo um certo número de linhas por pedido (1000 por defeito):
+    // pede-se em páginas até vir uma vazia, para não ficarem registos de fora sem aviso.
+    let r, corpo, linhas = [];
+    for (let i = 0; i < 100; i++) {
+      r = await fetch(SUPA + caminho + '&limit=1000&offset=' + linhas.length, { headers });
+      corpo = await r.text();
+      const pagina = r.ok ? JSON.parse(corpo) : null;
+      if (!Array.isArray(pagina)) break;
+      linhas = linhas.concat(pagina);
+      corpo = JSON.stringify(linhas);
+      if (!pagina.length) break;
+    }
     if (eq) {
       if (!r.ok) return res.status(502).json({ erro: 'Sem ligação ao Supabase' });
       let meu = (x) => x.equipa === eq.id; // interesse dos pais: a equipa vai escrita no registo
