@@ -221,9 +221,17 @@ function blocosDoRelatorio(ano, intro, cons) {
     if (x.semN) p(`${plural(x.semN, 'turma não tem', 'turmas não têm')} o número de alunos registado, pelo que esses alunos não entram no total.`);
     if (x.semEscola) p(`${plural(x.semEscola, 'registo não indica', 'registos não indicam')} a escola e não ${x.semEscola === 1 ? 'entra' : 'entram'} na contagem de escolas.`);
   }
-  h('3. Interesse dos encarregados de educação');
-  if (x.nInteresse) { p(`Nos e-mails enviados às famílias depois das sessões, houve ${plural(x.nInteresse, 'registo', 'registos')} de interesse em sessões para encarregados de educação.`); t(['E-mail da sessão', 'Registos de interesse'], x.interesse, ['Total', x.nInteresse]); p('O registo é anónimo. A mesma família pode ter respondido em mais do que uma sessão.'); }
-  else p('Não há registos de interesse neste ano letivo.');
+  h('3. Encarregados de educação');
+  B.push({ h2: 'Participaram em sessões' });
+  p(x.pais.sessoes ? `${plural(x.pais.total, 'encarregado de educação participou', 'encarregados de educação participaram')} em ${plural(x.pais.sessoes, 'sessão', 'sessões')} de «A Cena do Chá». Os resultados estão no ponto 4.` : 'Ainda não houve sessões com encarregados de educação neste ano letivo.');
+  B.push({ h2: 'Mostraram interesse em participar' });
+  if (x.nInteresse) {
+    const n = Object.fromEntries(x.interesse), I = [['1.º ciclo', ['A Raposa e o Corvo', 'O Nome Secreto']], ['2.º ciclo', ['O Fazedor e a Ampulheta']], ['3.º ciclo e secundário', ['A Cena do Chá']]].map(([c, l], k) => ({ c, r: l.reduce((a, q) => a + (n[q] || 0), 0), alu: x.ciclos[k].total })), tx = q => q.alu ? Math.round(q.r / q.alu * 1000) / 10 : null, nd = x.nInteresse - I.reduce((a, q) => a + q.r, 0);
+    p(`Depois de cada sessão com os alunos, os pais recebem um e-mail com o botão «Tenho interesse». Houve ${plural(x.nInteresse, 'registo', 'registos')} de interesse em ter sessões.`);
+    t(['Pais dos alunos do', 'Registos de interesse', 'Alunos abrangidos', 'Registos por cada 100 alunos'], [...I.map(q => [q.c, q.r, q.alu, num(tx(q))]), ...(nd ? [['Sessão não indicada', nd, '—', '—']] : [])], ['Total', x.nInteresse, x.total, num(x.total ? Math.round(x.nInteresse / x.total * 1000) / 10 : null)]);
+    const o = I.filter(q => q.r && tx(q) !== null).sort((a, b) => tx(b) - tx(a)); if (o.length > 1 && tx(o[0]) > tx(o[1])) p(`Em proporção, os pais que mais responderam foram os dos alunos do ${o[0].c}.`);
+    p('O registo é anónimo e conta uma vez por telemóvel: não se sabe quem respondeu, nem de que turma. A proporção só é fiável se o e-mail tiver sido enviado a todas as turmas.');
+  } else p('Não há registos de interesse neste ano letivo.');
   h('4. Resultados');
   const S = [];
   if (x.anc.length) { const m = x.anc.filter(q => q.dif > 0).length; S.push(['1.º ciclo', 'Sinal de alerta na mesma situação', pc(m1(x.anc.map(q => q.a1))), pc(m1(x.anc.map(q => q.a2))), pts(m1(x.anc.map(q => q.dif))) + ' p.p.']); }
