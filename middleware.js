@@ -3,7 +3,7 @@
 // Utilizadores na variável PORTAL_USERS do Vercel:  utilizador:palavrapasse  separados por vírgulas.
 
 export const config = {
-  matcher: ['/dashboard.html', '/dashboard', '/api/dados'],
+  matcher: ['/dashboard.html', '/dashboard', '/api/dados', '/api/equipas'],
 };
 
 function pedirLogin() {

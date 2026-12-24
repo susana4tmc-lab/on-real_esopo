@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ON-RE@L · Dashboard Central</title>
+<title>ON-RE@L · Gestão do projeto</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root {
@@ -89,6 +89,26 @@
   .sem-dados { padding: 40px; text-align: center; color: var(--cinza); }
   .loading { padding: 40px; text-align: center; color: var(--cinza); }
   .spinner { width: 32px; height: 32px; border: 3px solid var(--borda); border-top-color: var(--roxo); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
+  .gestao { display: flex; gap: 8px; }
+  .gestao button { padding: 9px 16px; border: 1.5px solid rgba(255,255,255,.5); border-radius: 9px; background: transparent; color: white; font: 700 .85rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
+  .gestao button[aria-current="true"] { background: white; color: var(--roxo); }
+  [hidden] { display: none !important; }
+  .nova { background: white; border: 1px solid var(--borda); border-radius: 12px; padding: 16px; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+  .nova label { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 5px; font-size: .82rem; font-weight: 600; color: var(--cinza); }
+  .nova input { border: 1.5px solid var(--borda); border-radius: 8px; padding: 10px 12px; font: 1rem 'Segoe UI', system-ui, sans-serif; }
+  .eq-erro { background: var(--vermelho-c); color: var(--vermelho); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-weight: 600; }
+  .eq { background: white; border: 1px solid var(--borda); border-left: 6px solid var(--verde); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; text-align: left; color: var(--texto); }
+  .eq.susp { border-left-color: var(--cinza); background: var(--cinza-c); }
+  .eq h2 { font-size: 1.05rem; color: var(--roxo); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .eq ul { list-style: none; margin: 10px 0; font-size: .88rem; line-height: 1.8; }
+  .eq .ac { display: flex; gap: 8px; flex-wrap: wrap; }
+  .eq .ac button { padding: 8px 14px; border: 1.5px solid var(--borda); border-radius: 8px; background: white; color: var(--roxo); font: 700 .82rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
+  .eq .ac .perigo { color: var(--vermelho); }
+  #cred { margin: auto; border: 0; border-radius: 16px; padding: 24px; width: min(92vw, 520px); }
+  #cred::backdrop { background: rgba(26,26,46,.6); }
+  #cred h2 { color: var(--roxo); font-size: 1.2rem; margin-bottom: 8px; }
+  #cred pre { white-space: pre-wrap; background: var(--fundo); border: 1px solid var(--borda); border-radius: 10px; padding: 14px; margin: 14px 0; font: .92rem/1.55 'Segoe UI', system-ui, sans-serif; }
+  @media (max-width: 640px) { header { flex-direction: column; align-items: flex-start; gap: 10px; } }
   @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
@@ -96,10 +116,11 @@
 
 <div class="dash" id="dashboard">
   <header>
-    <div><h1>ON-RE@L · Dashboard Central</h1><p>Dados agregados de todas as ferramentas e escolas</p></div>
+    <div><h1>ON-RE@L · Gestão do projeto</h1><p>Dados de todas as ferramentas e equipas do projeto</p></div>
+    <nav class="gestao" aria-label="Gestão do projeto"><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button></nav>
   </header>
 
-  <main>
+  <main id="p-dash">
     <div id="alunos-total" style="background:white; border:1px solid var(--borda); border-left:6px solid var(--roxo); border-radius:12px; padding:14px 18px; margin-bottom:16px; font-size:.95rem"></div>
     <div class="proj-tabs">
       <button class="proj-tab active" onclick="mudarPainel('grelhas',this)">📋 Contos, Capas e Carapaças</button>
@@ -276,6 +297,7 @@
 
     <!-- INTERESSE DOS PAIS -->
     <div class="painel" id="painel-interesse">
+      <div class="filtros"><div class="filtro"><label for="i-equipa">Equipa</label><select id="i-equipa" onchange="renderInteresse()"><option value="">Todas</option></select></div></div>
       <div class="indicadores" id="i-ind"></div>
       <div class="tabela-wrap">
         <div class="tabela-header"><h2>Interesse dos pais em sessões</h2><button class="export-btn" onclick="exportarInteresse()">⬇ Exportar Excel</button></div>
@@ -284,6 +306,12 @@
       </div>
     </div>
   </main>
+  <main id="p-equipas" hidden>
+    <form class="nova" id="nova"><label>Nome da nova equipa<input id="nova-nome" maxlength="80" placeholder="ex.: UCC Odivelas" autocomplete="off" required></label><button class="filtrar-btn">+ Adicionar equipa</button></form>
+    <p id="eq-erro" class="eq-erro" role="alert" hidden></p>
+    <div id="eq-lista" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
+  </main>
+  <dialog id="cred" aria-labelledby="cred-t"><h2 id="cred-t"></h2><p>Copia agora esta mensagem e envia-a à equipa. <b>A palavra-passe só aparece esta vez.</b> Se se perder, crias outra.</p><pre id="cred-msg"></pre><button type="button" class="filtrar-btn" id="cred-copia">📋 Copiar a mensagem</button> <button type="button" class="limpar-btn" id="cred-fecha">Fechar</button></dialog>
 </div>
 
 <script>
@@ -464,26 +492,92 @@ function renderizar(nome) {
 
 // ── Interesse dos pais em sessões (página interesse.html, a partir do e-mail) ──
 const SESSAO_MAIL = { raposa:'A Raposa e o Corvo', nome:'O Nome Secreto', fazedor:'O Fazedor e a Ampulheta', cha:'A Cena do Chá' };
+// Sem equipa = e-mails enviados antes de haver equipas: contam como Loures.
+const equipaDe = d => d.equipa || 'loures';
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let equipas = [];
+const nomeEquipa = id => (equipas.find(e => e.id === id) || {}).nome || id;
 function linhasInteresse() {
-  return Object.entries(SESSAO_MAIL).map(([k, sessao]) => {
-    const r = dados.interesse.filter(d => d.sessao === k);
-    return { sessao, inter: r.length, ultima: r.map(d => d.criado_em || '').sort().pop() || '' };
-  });
+  const so = document.getElementById('i-equipa').value;
+  const ids = [...new Set([...equipas.map(e => e.id), ...dados.interesse.map(equipaDe)])].filter(id => !so || id === so);
+  return ids.flatMap(id => Object.entries(SESSAO_MAIL).map(([k, sessao]) => {
+    const r = dados.interesse.filter(d => d.sessao === k && equipaDe(d) === id);
+    return { equipa: nomeEquipa(id), sessao, inter: r.length, ultima: r.map(d => d.criado_em || '').sort().pop() || '' };
+  }));
 }
 function renderInteresse() {
-  const L = linhasInteresse();
-  document.getElementById('i-ind').innerHTML = `
-    <div class="ind-card verde"><div class="num">${dados.interesse.length}</div><div class="label">Pais com interesse</div></div>`;
+  const L = linhasInteresse(), por = {};
+  L.forEach(l => por[l.equipa] = (por[l.equipa] || 0) + l.inter);
+  const cartao = (n, t) => `<div class="ind-card verde"><div class="num">${n}</div><div class="label">${esc(t)}</div></div>`;
+  const P = Object.entries(por);
+  document.getElementById('i-ind').innerHTML = (P.length > 1 ? cartao(L.reduce((a, l) => a + l.inter, 0), 'Pais com interesse, todas as equipas') : '') + P.map(([e, n]) => cartao(n, P.length > 1 ? e : 'Pais com interesse · ' + e)).join('');
   const t = document.getElementById('i-tabela'); t.className = '';
   t.innerHTML = `<div class="tabela-scroll"><table>
-    <thead><tr><th>E-mail da sessão</th><th>Têm interesse</th><th>Último registo</th></tr></thead>
-    <tbody>${L.map(l => `<tr><td>${l.sessao}</td><td><strong>${l.inter}</strong></td><td>${l.ultima.slice(0,10) || '—'}</td></tr>`).join('')}</tbody></table></div>`;
+    <thead><tr><th>Equipa</th><th>E-mail da sessão</th><th>Têm interesse</th><th>Último registo</th></tr></thead>
+    <tbody>${L.map(l => `<tr><td>${esc(l.equipa)}</td><td>${l.sessao}</td><td><strong>${l.inter}</strong></td><td>${l.ultima.slice(0,10) || '—'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function exportarInteresse() {
-  const wb = XLSX.utils.book_new(), L = linhasInteresse();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['E-mail da sessão','Têm interesse','Último registo'], ...L.map(l => [l.sessao, l.inter, l.ultima.slice(0,10)])]), 'Interesse dos pais');
-  XLSX.writeFile(wb, 'ONREAL_Interesse_Pais_' + new Date().toISOString().slice(0,10) + '.xlsx');
+  const wb = XLSX.utils.book_new(), L = linhasInteresse(), so = document.getElementById('i-equipa').value;
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Equipa','E-mail da sessão','Têm interesse','Último registo'], ...L.map(l => [l.equipa, l.sessao, l.inter, l.ultima.slice(0,10)])]), 'Interesse dos pais');
+  XLSX.writeFile(wb, 'ONREAL_Interesse_Pais_' + (so ? so + '_' : '') + new Date().toISOString().slice(0,10) + '.xlsx');
 }
+
+// ── Equipas do projeto ──
+const $e = id => document.getElementById(id);
+function mudarGestao(eq) {
+  $e('p-dash').hidden = eq; $e('p-equipas').hidden = !eq;
+  $e('g-dash').setAttribute('aria-current', !eq); $e('g-equipas').setAttribute('aria-current', eq);
+}
+$e('g-dash').onclick = () => mudarGestao(false); $e('g-equipas').onclick = () => mudarGestao(true);
+async function pedirEquipas(corpo) {
+  const r = await fetch('/api/equipas', corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ONREAL': '1' }, body: JSON.stringify(corpo) } : {});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erro || 'Não foi possível. Tenta daqui a pouco.');
+  return d;
+}
+function erroEquipas(m) { $e('eq-erro').textContent = m || ''; $e('eq-erro').hidden = !m; if (m) $e('eq-erro').scrollIntoView({ block: 'center' }); }
+async function carregarEquipas() {
+  try {
+    equipas = await pedirEquipas();
+    const s = $e('i-equipa'), v = s.value;
+    s.innerHTML = '<option value="">Todas</option>' + equipas.map(e => `<option value="${e.id}">${esc(e.nome)}</option>`).join(''); s.value = v;
+    renderEquipas(); renderInteresse();
+  } catch (e) { $e('eq-lista').innerHTML = '<div class="sem-dados">' + esc(e.message) + '</div>'; }
+}
+function renderEquipas() {
+  $e('eq-lista').className = '';
+  $e('eq-lista').innerHTML = equipas.map(e => {
+    const n = dados.interesse.filter(d => equipaDe(d) === e.id).length, eu = e.id === 'loures';
+    const ag = e.escolas.map(a => esc(a.agrupamento) + (a.escolas.length ? ' (' + a.escolas.length + (a.escolas.length === 1 ? ' escola)' : ' escolas)') : '')).join(', ');
+    return `<section class="eq${e.ativa ? '' : ' susp'}" data-id="${e.id}"><h2>${esc(e.nome)} ${eu ? '<span class="badge badge-verd">Coordenação</span>' : e.ativa ? '<span class="badge badge-verd">Ativa</span>' : '<span class="badge badge-verm">Suspensa</span>'}</h2>
+      <ul>${eu ? '' : `<li>Login: <b>${e.id}</b></li>`}
+      <li>${e.formulario ? `✅ Formulário dos pais ligado · <a href="${e.formulario}" target="_blank" rel="noopener">abrir</a>` : '⚠️ Ainda sem formulário dos pais: não consegue copiar os e-mails'}</li>
+      <li>${ag ? '🏫 ' + ag : '⚠️ Ainda sem agrupamentos'}</li>
+      <li>👨‍👩‍👧 Pais com interesse: <b>${n}</b></li></ul>
+      ${eu ? '' : `<div class="ac"><button data-a="senha">🔑 Nova palavra-passe</button><button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>${e.ativa ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
+  }).join('');
+}
+function mostrarCredenciais(e, senha) {
+  $e('cred-t').textContent = 'Acesso da equipa ' + e.nome;
+  $e('cred-msg').textContent = `Acesso ao Portal ON-RE@L\n\nPortal: https://portal-on-real.vercel.app/\nLogin: ${e.id}\nPalavra-passe: ${senha}\n\nAo entrar pela primeira vez, abram «A minha equipa» e liguem o vosso formulário e as vossas escolas.\nEste acesso é só da vossa equipa: não o partilhem com outras.`;
+  $e('cred').showModal();
+}
+$e('cred-fecha').onclick = () => { $e('cred').close(); $e('cred-msg').textContent = ''; };
+$e('cred-copia').onclick = async ev => { const b = ev.currentTarget; try { await navigator.clipboard.writeText($e('cred-msg').textContent); b.textContent = '✓ Copiada'; } catch (x) { getSelection().selectAllChildren($e('cred-msg')); b.textContent = 'Está selecionada: copia'; } setTimeout(() => b.textContent = '📋 Copiar a mensagem', 3000); };
+$e('nova').onsubmit = async ev => {
+  ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; erroEquipas();
+  try { const d = await pedirEquipas({ acao: 'criar', nome: $e('nova-nome').value }); $e('nova-nome').value = ''; mostrarCredenciais(d.equipa, d.senha); await carregarEquipas(); }
+  catch (x) { erroEquipas(x.message); } finally { b.disabled = false; }
+};
+$e('eq-lista').onclick = async ev => {
+  const b = ev.target.closest('button[data-a]'); if (!b) return;
+  const e = equipas.find(x => x.id === b.closest('.eq').dataset.id), a = b.dataset.a, n = dados.interesse.filter(d => equipaDe(d) === e.id).length;
+  const p = { senha: `Criar uma palavra-passe nova para ${e.nome}? A antiga deixa de funcionar.`, ativa: e.ativa ? `Suspender ${e.nome}? Deixa de entrar no portal, dentro de um minuto. Os dados ficam guardados.` : '', apagar: `Apagar ${e.nome} de vez? Apaga também ${n} registo(s) de interesse dos pais desta equipa. Não se pode desfazer.` }[a];
+  if (p && !confirm(p)) return;
+  b.disabled = true; erroEquipas();
+  try { const d = await pedirEquipas({ acao: a, id: e.id, ativa: !e.ativa }); if (d.senha) mostrarCredenciais(d.equipa, d.senha); if (a === 'apagar') dados.interesse = dados.interesse.filter(r => equipaDe(r) !== e.id); await carregarEquipas(); }
+  catch (x) { erroEquipas(x.message); b.disabled = false; }
+};
 
 const MANOBRAS_CHA = [
   ['chantagem','Chantagem'],
@@ -1374,7 +1468,7 @@ function exportar(nome) {
   XLSX.writeFile(wb, filename);
 }
 
-carregarTodos();
+carregarTodos().then(carregarEquipas);
 </script>
 </body>
 </html>

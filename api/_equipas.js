@@ -1,0 +1,81 @@
+// Funções comuns da gestão de equipas. O «_» no nome impede que isto seja uma página.
+import { randomBytes, randomInt, scryptSync, timingSafeEqual } from 'node:crypto';
+
+const SUPA = 'https://mpqxovtheecoqbermucw.supabase.co';
+export const COORDENACAO = 'loures'; // equipa da coordenação: não pode ser suspensa nem apagada
+
+export async function supa(caminho, { method = 'GET', body } = {}) {
+  const chave = (process.env.SUPABASE_SECRET_KEY || '').trim();
+  if (!chave) throw new Error('SUPABASE_SECRET_KEY não configurada');
+  const headers = { apikey: chave, 'Content-Type': 'application/json', Prefer: 'return=representation' };
+  if (chave.startsWith('eyJ')) headers.Authorization = 'Bearer ' + chave;
+  const r = await fetch(SUPA + '/rest/v1/equipas' + caminho, { method, headers, body: body && JSON.stringify(body) });
+  if (!r.ok) { const e = new Error('Supabase ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+export const procura = async (id) => (/^[a-z0-9-]{3,30}$/.test(id) ? (await supa('?select=*&id=eq.' + id))[0] : undefined);
+
+// Palavras-passe: guarda-se só o resultado do scrypt, nunca a palavra-passe.
+export function cifra(senha) {
+  const sal = randomBytes(16);
+  return sal.toString('hex') + ':' + scryptSync(senha, sal, 32).toString('hex');
+}
+export function confere(senha, guardada) {
+  if (!guardada) return false;
+  const [sal, h] = guardada.split(':');
+  return timingSafeEqual(scryptSync(senha, Buffer.from(sal, 'hex'), 32), Buffer.from(h, 'hex'));
+}
+// Sem letras que se confundem (0/O, 1/l/I). Três grupos de quatro.
+export function novaSenha() {
+  const L = 'abcdefghjkmnpqrstuvwxyz23456789';
+  return [0, 1, 2].map(() => Array.from({ length: 4 }, () => L[randomInt(L.length)]).join('')).join('-');
+}
+export const paraId = (nome) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
+
+export class Aviso extends Error {}
+
+export async function validaFormulario(link, id) {
+  const t = String(link || '').trim();
+  if (!t) throw new Aviso('Falta o link do formulário.');
+  if (/^https:\/\/forms\.gle\//.test(t)) throw new Aviso('Este é o link curto. No Google Forms, desliga «Encurtar URL» e copia outra vez.');
+  if (/^https:\/\/docs\.google\.com\/forms\/.*\/edit/.test(t)) throw new Aviso('Este é o link de editar, que é só teu. Copia o link para responder: no formulário, carrega na corrente 🔗.');
+  const m = t.match(/^https:\/\/docs\.google\.com\/forms\/d\/e\/[A-Za-z0-9_-]{20,}\/viewform/);
+  if (!m) throw new Aviso('Este link não é de um formulário Google. Tem de começar por https://docs.google.com/forms/d/e/ e acabar em /viewform.');
+  const usado = await supa('?select=id&formulario=eq.' + encodeURIComponent(m[0]));
+  if (usado.some((e) => e.id !== id)) throw new Aviso('Este formulário já é de outra equipa. Cada equipa tem de criar o seu.');
+  // A prova da porta: se o Google pedir para entrar numa conta, os pais não conseguem abrir.
+  let porta = 200, para = '';
+  try {
+    const r = await fetch(m[0], { redirect: 'manual', signal: AbortSignal.timeout(6000) });
+    porta = r.status; para = r.headers.get('location') || '';
+  } catch { /* sem resposta do Google: não impede de guardar */ }
+  if (/accounts\.google\.com|ServiceLogin/.test(para) || porta === 401 || porta === 403) throw new Aviso('O formulário está fechado: pede para entrar numa conta. Em «Publicado» → «Gerir», escolhe «Qualquer pessoa com o link».');
+  if (porta === 404 || porta === 410) throw new Aviso('O Google não encontra este formulário. Confirma se copiaste o link inteiro e se o formulário está publicado.');
+  if (/closedform/.test(para)) throw new Aviso('O formulário não está a aceitar respostas. Publica-o e tenta outra vez.');
+  return m[0];
+}
+
+const texto = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
+export function validaEscolas(lista) {
+  if (!Array.isArray(lista) || lista.length > 40) throw new Aviso('Lista de escolas inválida.');
+  const vistos = new Set();
+  return lista.map((x) => {
+    const agrupamento = texto(x?.agrupamento);
+    if (!agrupamento) throw new Aviso('Falta o nome de um agrupamento.');
+    if (vistos.has(agrupamento)) throw new Aviso('O agrupamento «' + agrupamento + '» está repetido.');
+    vistos.add(agrupamento);
+    const escolas = [...new Set((Array.isArray(x.escolas) ? x.escolas : []).map(texto).filter(Boolean))].slice(0, 60);
+    return { agrupamento, escolas };
+  });
+}
+// Um agrupamento pertence a uma só equipa, para os dados não se misturarem.
+export async function agrupamentoLivre(escolas, id) {
+  const outras = (await supa('?select=id,escolas')).filter((e) => e.id !== id);
+  for (const { agrupamento } of escolas)
+    if (outras.some((e) => (e.escolas || []).some((a) => a.agrupamento === agrupamento)))
+      throw new Aviso('O agrupamento «' + agrupamento + '» já está noutra equipa. Fala com a coordenação do ON-RE@L.');
+}
+export const responde = (res, f) => f().catch((e) => e instanceof Aviso
+  ? res.status(400).json({ erro: e.message })
+  : (console.error(e), res.status(502).json({ erro: 'Sem ligação à base de dados. Tenta daqui a pouco.' })));

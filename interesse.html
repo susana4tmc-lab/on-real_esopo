@@ -19,11 +19,11 @@ small{display:block;color:#5d5070;font-size:15px}</style></head><body>
 </main><script>
 const U='https://mpqxovtheecoqbermucw.supabase.co/rest/v1/interesse_pais',K='sb_publishable_KjsZpTVoyV1J5I2371siYg_sSMjRnaQ';
 const q=new URLSearchParams(location.search);
-const S=['raposa','nome','fazedor','cha'],base={sessao:S.includes(q.get('s'))?q.get('s'):null};
-const chave=a=>'onreal_'+a,ja=a=>{try{return localStorage.getItem(chave(a))}catch(e){}},marca=a=>{try{localStorage.setItem(chave(a),1)}catch(e){}};
+const S=['raposa','nome','fazedor','cha'],eq=/^[a-z0-9-]{3,30}$/.test(q.get('e')||'')&&q.get('e')!=='loures'?q.get('e'):null,base={sessao:S.includes(q.get('s'))?q.get('s'):null,...(eq&&{equipa:eq})};
+const chave=a=>'onreal_'+a+(eq?'_'+eq:''),ja=a=>{try{return localStorage.getItem(chave(a))}catch(e){}},marca=a=>{try{localStorage.setItem(chave(a),1)}catch(e){}};
 async function regista(acao){const r=await fetch(U,{method:'POST',headers:{'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K,Prefer:'return=minimal'},body:JSON.stringify({...base,acao})});if(!r.ok)throw Error(r.status);marca(acao)}
 const $=i=>document.getElementById(i),ve=x=>['es','ok','er'].forEach(i=>$(i).hidden=i!==x);
-// Um só toque: o interesse fica registado ao abrir a página (uma vez por telemóvel).
+// Um só toque: o interesse fica registado ao abrir a página (uma vez por telemóvel e por equipa).
 async function vai(){if(ja('interesse'))return ve('ok');ve('es');try{await regista('interesse');ve('ok')}catch(e){ve('er')}}
 $('b').onclick=vai;
 // Espera que a página esteja mesmo à vista, para não contar programas que abrem os links sozinhos.
