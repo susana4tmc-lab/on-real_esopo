@@ -21,11 +21,19 @@ async function carregarProjeto() {
 
 // ── Formações ──
 $e('fo-grupos').innerHTML = Object.entries(GRUPOS).map(([k, t]) => `<label>${t}<input type="number" min="0" max="2000" step="1" inputmode="numeric" data-g="${k}" placeholder="0"></label>`).join('');
-const totalForm = () => { $e('fo-total').textContent = [...document.querySelectorAll('[data-g]')].reduce((a, i) => a + (+i.value || 0), 0); };
-$e('fo-grupos').oninput = totalForm;
+const nomeGrupo = k => GRUPOS[k] || k.replace(/^x:/, '');
+const gruposDe = f => [...Object.keys(GRUPOS).filter(k => f[k]), ...Object.keys(f).filter(k => !GRUPOS[k] && f[k]).sort()];
+function poeExtra(nome = '', n = '') {
+  const d = document.createElement('div'); d.className = 'ex';
+  d.innerHTML = '<label>Nome do grupo<input class="ex-n" maxlength="60" placeholder="ex.: Técnicos da CPCJ"></label><label>Formandos<input class="ex-q" type="number" min="0" max="2000" step="1" inputmode="numeric" placeholder="0"></label><button type="button" class="limpar-btn">Tirar</button>';
+  d.querySelector('.ex-n').value = nome; d.querySelector('.ex-q').value = n; d.querySelector('button').onclick = () => { d.remove(); totalForm(); }; $e('fo-extra').append(d); return d;
+}
+$e('fo-mais').onclick = () => poeExtra().querySelector('input').focus();
+const totalForm = () => { $e('fo-total').textContent = [...document.querySelectorAll('[data-g], .ex-q')].reduce((a, i) => a + (+i.value || 0), 0); };
+$e('fo-grupos').oninput = $e('fo-extra').oninput = totalForm;
 function preencheF(f) {
-  editaF = f ? f.id : null; const F = $e('fo-form'); F.reset();
-  if (f) { for (const k of ['data', 'tema', 'entidade', 'local', 'modalidade', 'horas']) F.elements[k].value = f[k] ?? ''; document.querySelectorAll('[data-g]').forEach(i => i.value = (f.formandos || {})[i.dataset.g] || ''); }
+  editaF = f ? f.id : null; const F = $e('fo-form'); F.reset(); $e('fo-extra').replaceChildren();
+  if (f) { for (const k of ['data', 'tema', 'entidade', 'local', 'modalidade', 'horas']) F.elements[k].value = f[k] ?? ''; document.querySelectorAll('[data-g]').forEach(i => i.value = (f.formandos || {})[i.dataset.g] || ''); Object.entries(f.formandos).filter(([k]) => k.startsWith('x:')).forEach(([k, n]) => poeExtra(k.slice(2), n)); }
   $e('fo-guarda').textContent = f ? 'Guardar alterações' : '+ Registar formação'; $e('fo-larga').hidden = !f; $e('fo-erro').hidden = true; totalForm();
 }
 $e('fo-larga').onclick = () => preencheF(null);
@@ -33,6 +41,9 @@ $e('fo-form').onsubmit = async ev => {
   ev.preventDefault(); const F = ev.target, b = $e('fo-guarda'), d = { acao: editaF ? 'mudar' : 'criar', ...(editaF && { id: editaF }), formandos: {} };
   for (const k of ['data', 'tema', 'entidade', 'local', 'modalidade', 'horas']) d[k] = F.elements[k].value;
   document.querySelectorAll('[data-g]').forEach(i => d.formandos[i.dataset.g] = i.value);
+  const ex = [...document.querySelectorAll('.ex')].map(q => [q.querySelector('.ex-n').value.trim(), q.querySelector('.ex-q').value]).filter(([n, q]) => n || q);
+  if (ex.some(([n]) => !n)) { $e('fo-erro').textContent = 'Falta o nome de um dos grupos acrescentados.'; $e('fo-erro').hidden = false; return; }
+  ex.forEach(([n, q]) => d.formandos['x:' + n] = (+d.formandos['x:' + n] || 0) + (+q || 0));
   b.disabled = true; $e('fo-erro').hidden = true;
   try { await pedirProjeto(d); preencheF(null); await carregarProjeto(); } catch (x) { $e('fo-erro').textContent = x.message; $e('fo-erro').hidden = false; }
   b.disabled = false;
@@ -40,7 +51,7 @@ $e('fo-form').onsubmit = async ev => {
 function renderFormacoes() {
   const el = $e('fo-lista'); if (projetoErro) { el.innerHTML = `<div class="sem-dados">${esc(projetoErro)}</div>`; return; }
   if (!formacoes.length) { el.innerHTML = '<div class="sem-dados">Ainda não há formações registadas.</div>'; return; }
-  el.innerHTML = `<div class="tabela-scroll"><table><thead><tr><th>N.º</th><th>Data</th><th>Formação</th><th>Para quem</th><th>Local</th><th>Modalidade</th><th>Formandos</th><th></th></tr></thead><tbody>` + formacoes.map((f, i) => `<tr><td>${i + 1}</td><td>${dataPt(f.data)}</td><td>${esc(f.tema)}${f.horas ? ' (' + String(f.horas).replace('.', ',') + ' h)' : ''}</td><td>${esc(f.entidade || '—')}</td><td>${esc(f.local || '—')}</td><td>${MODAL[f.modalidade]}</td><td><b>${somaF(f)}</b><br><small>${Object.entries(GRUPOS).filter(([k]) => f.formandos[k]).map(([k, t]) => t + ': ' + f.formandos[k]).join('<br>')}</small></td><td><button type="button" class="limpar-btn" data-ed="${f.id}">Corrigir</button> <button type="button" class="limpar-btn" data-ap="${f.id}">Apagar</button></td></tr>`).reverse().join('') + '</tbody></table></div>';
+  el.innerHTML = `<div class="tabela-scroll"><table><thead><tr><th>N.º</th><th>Data</th><th>Formação</th><th>Para quem</th><th>Local</th><th>Modalidade</th><th>Formandos</th><th></th></tr></thead><tbody>` + formacoes.map((f, i) => `<tr><td>${i + 1}</td><td>${dataPt(f.data)}</td><td>${esc(f.tema)}${f.horas ? ' (' + String(f.horas).replace('.', ',') + ' h)' : ''}</td><td>${esc(f.entidade || '—')}</td><td>${esc(f.local || '—')}</td><td>${MODAL[f.modalidade]}</td><td><b>${somaF(f)}</b><br><small>${gruposDe(f.formandos).map(k => esc(nomeGrupo(k)) + ': ' + f.formandos[k]).join('<br>')}</small></td><td><button type="button" class="limpar-btn" data-ed="${f.id}">Corrigir</button> <button type="button" class="limpar-btn" data-ap="${f.id}">Apagar</button></td></tr>`).reverse().join('') + '</tbody></table></div>';
 }
 $e('fo-lista').onclick = async ev => {
   const b = ev.target.closest('button'); if (!b) return; const f = formacoes.find(x => x.id === +(b.dataset.ed || b.dataset.ap));
@@ -96,6 +107,15 @@ function numerosDoAno(ano) {
   const escolha = statsPor(semEE(D.assertivas), 'tipo').filter(x => x.label !== 'respeito').reduce((z, x) => ({ n: z.n + x.n, ok: z.ok + x.ok }), { n: 0, ok: 0 });
   const cha = l => { const p = paresCha(l.filter(r => r.momento === 'PRE'), l.filter(r => r.momento === 'POS')); return { ...(indicadoresPares(p) || { n: 0 }), pre: m1(p.map(([x]) => x.total_identificadas || 0)), pos: m1(p.map(([, y]) => y.total_identificadas || 0)) }; };
   const quizN = l => { let s = 0, sn = 0, e = 0, en = 0; l.forEach(r => Object.values(r.respostas && typeof r.respostas === 'object' ? r.respostas : {}).forEach(q => { const f = famQuiz(q); if (ehSemPressao(f)) { en++; if (q.correto) e++; } else if (f) { sn++; if (q.correto) s++; } })); return { n: l.length, s: sn ? Math.round(s / sn * 100) : null, e: en ? Math.round(e / en * 100) : null }; };
+  // Ganhos manobra a manobra: em quantas sessões (com antes e depois) cada manobra foi nomeada.
+  const manobras = l => { const p = paresCha(l.filter(r => r.momento === 'PRE'), l.filter(r => r.momento === 'POS')); return MANOBRAS_CHA.map(([k, nome]) => ({ nome, n: p.length, a: p.filter(([q]) => q[k]).length, d: p.filter(([, q]) => q[k]).length })).sort((q, w) => w.d - q.d || w.a - q.a); };
+  // Quiz por família (sem a pergunta que mistura três famílias, tal como no Dashboard).
+  const quizFam = l => { const z = {}; l.forEach(r => Object.values(r.respostas && typeof r.respostas === 'object' ? r.respostas : {}).forEach(q => { const f = famQuiz(q); if (!f || ehSemPressao(f) || FORA_DAS_BARRAS.includes(f)) return; z[f] = z[f] || { n: 0, ok: 0 }; z[f].n++; if (q.correto) z[f].ok++; })); return Object.entries(z).map(([f, q]) => ({ f, n: q.n, p: Math.round(q.ok / q.n * 100) })).sort((q, w) => w.p - q.p); };
+  // Fazedor por família: reconhecer que há pressão, nos dois módulos.
+  const fz = {}, junta = (l, m, certo) => l.filter(temRespostas).forEach(r => r.respostas.forEach(i => { if (blocoDe(i) !== 'monitorizacao' || i.tipo === 'respeito' || i.tipo === 'engano' || (m === 'd' && !('sem_pressao' in i))) return; famsRef(i).forEach(f => { f = f || '—'; fz[f] = fz[f] || { a: { n: 0, ok: 0 }, d: { n: 0, ok: 0 } }; fz[f][m].n++; if (certo(i)) fz[f][m].ok++; }); }));
+  junta(semEE(D.frases), 'a', i => i.correto); junta(semEE(D.assertivas), 'd', i => !i.sem_pressao);
+  const fazFam = Object.entries(fz).map(([f, q]) => ({ f, a: pct(q.a), d: pct(q.d), na: q.a.n, nd: q.d.n })).sort((q, w) => (w.d ?? w.a ?? 0) - (q.d ?? q.a ?? 0));
+  const situacoes = [1, 2].flatMap(n => ['s1', 's2', 's3', 's4'].map(q => { const alvo = GRELHA_CFG[n].alvo.includes(q); return { sessao: GRELHA_CFG[n].nome, t: GRELHA_CFG[n].rotulo[q].replace(/^S\d — /, ''), alvo, p: media(g(n).map(r => (alvo ? pctAlerta : pctVerde)(r, q))) }; })).filter(q => q.p !== null);
   // equipas e formações
   const eq = equipas.filter(e => e.id !== 'loures' && (e.criado_em || '').slice(0, 10) <= fim), novas = eq.filter(e => (e.criado_em || '').slice(0, 10) >= ini);
   const F = formacoes.filter(f => f.data >= ini && f.data <= fim), grupos = {}; F.forEach(f => Object.entries(f.formandos).forEach(([k, n]) => grupos[k] = (grupos[k] || 0) + n));
@@ -103,9 +123,21 @@ function numerosDoAno(ano) {
   return { ini, fim, ano, D, ciclos: ciclos.map(([c, l]) => ({ ...c, escolas: escolasDe(l).size })), total: cont.g.total + cont.f.total + cont.c3.total, turmas: cont.g.turmas + cont.f.turmas + cont.c3.turmas, semN: cont.g.semN + cont.f.semN + cont.c3.semN, escolas: escolasDe(nota).size, semEscola: nota.filter(r => !v(r.escola)).length, agr: agrDe(nota).size, pais,
     interesse: Object.entries(SESSAO_MAIL).map(([k, t]) => [t, D.interesse.filter(r => r.sessao === k).length]), nInteresse: D.interesse.length, anc, s1: sensEsp(g(1)), s2: sensEsp(g(2)),
     m1: { n: semEE(D.frases).filter(temRespostas).length, p: tipo('pressao'), r: tipo('respeito') }, m2: { n: semEE(D.assertivas).filter(temRespostas).length, p: pct(M2.pressao), r: pct(M2.respeito), a: pct(escolha) },
-    cha: cha(semEE(D.cha)), chaEE: cha(D.cha.filter(ehEE)), qc: quizN(semEE(quiz).filter(ehColetivo)), qi: quizN(semEE(quiz).filter(r => !ehColetivo(r))), eq, novas, F, grupos, porEquipa };
+    man: manobras(semEE(D.cha)), manEE: manobras(D.cha.filter(ehEE)), qf: quizFam(semEE(quiz)), qfEE: quizFam(quiz.filter(ehEE)), qEE: quizN(quiz.filter(ehEE)), fazFam, situacoes, cha: cha(semEE(D.cha)), chaEE: cha(D.cha.filter(ehEE)), qc: quizN(semEE(quiz).filter(ehColetivo)), qi: quizN(semEE(quiz).filter(r => !ehColetivo(r))), eq, novas, F, grupos, porEquipa };
 }
 
+const lista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0] || '';
+// Tabela e leitura das manobras nomeadas antes e depois do filme. quem = «turma» ou «sessão».
+function ganhosManobras(M, B, um, varios) {
+  const n = M[0].n, dif = q => q.d - q.a, meio = q => q.d * 2 >= n;
+  B.push({ cab: ['Manobra', 'Nomeada antes', 'Nomeada depois', 'Ganho'], L: M.map(q => [q.nome, `${q.a} de ${n}`, `${q.d} de ${n}`, (dif(q) > 0 ? '+' : '') + dif(q)]) });
+  const max = Math.max(...M.map(dif)), g = M.filter(q => dif(q) === max), rec = M.filter(meio), fal = M.filter(q => q.d && !meio(q)), nun = M.filter(q => !q.d), min = q => q.nome.replace(/^./, c => c.toLowerCase());
+  const F = [max > 0 ? `Maior ganho: ${lista(g.map(min))}.` : 'Nenhuma manobra foi nomeada em mais sessões no fim do que no início.'];
+  if (rec.length) F.push(`Reconhecidas no fim em pelo menos metade das ${varios}: ${lista(rec.map(min))}.`);
+  if (fal.length) F.push(`Reconhecidas em menos de metade: ${lista(fal.map(min))}.`);
+  if (nun.length) F.push(`Não reconhecidas em nenhuma ${um}: ${lista(nun.map(min))}.`);
+  F.forEach(p => B.push({ p }));
+}
 // O relatório em blocos: serve para o ecrã e para o Word.
 function blocosDoRelatorio(ano, intro, cons) {
   const x = numerosDoAno(ano), B = [], h = t => B.push({ h: t }), p = t => B.push({ p: t }), t = (cab, L, tot) => B.push({ cab, L, tot }), textoLivre = v => v.split(/\n\s*\n|\n/).map(q => q.trim()).filter(Boolean).forEach(p);
@@ -126,17 +158,30 @@ function blocosDoRelatorio(ano, intro, cons) {
   if (x.nInteresse) { p(`Nos e-mails enviados às famílias depois das sessões, houve ${plural(x.nInteresse, 'registo', 'registos')} de interesse em sessões para encarregados de educação.`); t(['E-mail da sessão', 'Registos de interesse'], x.interesse, ['Total', x.nInteresse]); p('O registo é anónimo. A mesma família pode ter respondido em mais do que uma sessão.'); }
   else p('Não há registos de interesse neste ano letivo.');
   h('4. Resultados');
+  const S = [];
+  if (x.anc.length) { const m = x.anc.filter(q => q.dif > 0).length; S.push(['1.º ciclo', 'Sinal de alerta na mesma situação', pc(m1(x.anc.map(q => q.a1))), pc(m1(x.anc.map(q => q.a2))), pts(m1(x.anc.map(q => q.dif))) + ' p.p.']); }
+  if (x.m1.p !== null && x.m2.p !== null) S.push(['2.º ciclo', 'Pressão reconhecida', pc(x.m1.p), pc(x.m2.p), pts(x.m2.p - x.m1.p) + ' p.p.']);
+  if (x.cha.n) S.push(['3.º ciclo e secundário', 'Manobras nomeadas, em média', num(x.cha.pre), num(x.cha.pos), pts(Math.round((x.cha.pos - x.cha.pre) * 10) / 10)]);
+  if (x.chaEE.n) S.push(['Encarregados de educação', 'Manobras nomeadas, em média', num(x.chaEE.pre), num(x.chaEE.pos), pts(Math.round((x.chaEE.pos - x.chaEE.pre) * 10) / 10)]);
+  if (S.length) { B.push({ h2: 'Ganhos entre os dois momentos' }); t(['Grupo', 'O que se mede', '1.º momento', '2.º momento', 'Diferença'], S); if (S.some(l => /p\.p\./.test(l[4]))) p('p.p. = pontos percentuais.'); }
   let algum = false; const r = (n, f) => { if (n) { algum = true; f(); } };
   r(x.s1.n + x.s2.n, () => { B.push({ h2: '1.º ciclo: «Contos, Capas e Carapaças»' });
     t(['Sessão', 'Registos', 'Reconhecem o perigo', 'Reconhecem o que é seguro'], [['A Raposa e o Corvo', x.s1.n, pc(x.s1.s), pc(x.s1.e)], ['O Nome Secreto', x.s2.n, pc(x.s2.s), pc(x.s2.e)]]);
-    p(x.anc.length ? `Na situação igual nas duas sessões, em ${plural(x.anc.length, 'turma', 'turmas')} com as duas, a percentagem média de alunos que deram sinal de alerta passou de ${pc(m1(x.anc.map(q => q.a1)))} para ${pc(m1(x.anc.map(q => q.a2)))} (${pts(m1(x.anc.map(q => q.dif)))} pontos percentuais).` : 'Ainda não há turmas com as duas sessões, pelo que não é possível comparar os dois momentos.'); });
+    p(x.anc.length ? `Na situação igual nas duas sessões, em ${plural(x.anc.length, 'turma', 'turmas')} com as duas, a percentagem média de alunos que deram sinal de alerta passou de ${pc(m1(x.anc.map(q => q.a1)))} para ${pc(m1(x.anc.map(q => q.a2)))} (${pts(m1(x.anc.map(q => q.dif)))} pontos percentuais).` : 'Ainda não há turmas com as duas sessões, pelo que não é possível comparar os dois momentos.');
+    if (x.anc.length) { const c = f => x.anc.filter(f).length; p(`Nessa situação, ${plural(c(q => q.dif > 0), 'turma melhorou', 'turmas melhoraram')}, ${plural(c(q => q.dif === 0), 'ficou igual', 'ficaram iguais')} e ${plural(c(q => q.dif < 0), 'desceu', 'desceram')}.`); }
+    t(['Sessão', 'Situação da ficha', 'Resposta esperada', 'Reconhecida por'], x.situacoes.map(q => [q.sessao, q.t, q.alvo ? 'alerta' : 'segura', pc(q.p) + ' dos alunos'])); });
   r(x.m1.n + x.m2.n, () => { B.push({ h2: '2.º ciclo: «O Fazedor e a Ampulheta»' });
     t(['Indicador', 'Módulo 1 (primeiro momento)', 'Módulo 2 (segundo momento)'], [['Sessões com respostas', x.m1.n, x.m2.n], ['Pressão reconhecida', pc(x.m1.p), pc(x.m2.p)], ['Frases respeitadoras reconhecidas', pc(x.m1.r), pc(x.m2.r)], ['Escolha da resposta assertiva', 'não se aplica', pc(x.m2.a)]]);
+    if (x.fazFam.length) { t(['Família de manobras', 'Módulo 1', 'Módulo 2', 'Diferença'], x.fazFam.map(q => [q.f, pc(q.a), pc(q.d), q.a === null || q.d === null ? '—' : pts(q.d - q.a) + ' p.p.'])); const b = x.fazFam.filter(q => q.d !== null), a = b.filter(q => q.d >= 50), f = b.filter(q => q.d < 50); if (a.length) p(`Reconhecidas como pressão, no segundo momento, em pelo menos metade das respostas: ${lista(a.map(q => q.f))}.`); if (f.length) p(`Reconhecidas em menos de metade, a reforçar: ${lista(f.map(q => q.f))}.`); }
     p('Os dois módulos usam frases diferentes das mesmas famílias de manobras. Contam só as frases do bloco de monitorização.'); });
   r(x.D.cha.some(q => !ehEE(q)) || x.qc.n || x.qi.n, () => { B.push({ h2: '3.º ciclo e secundário: «A Cena do Chá»' });
     p(x.cha.n ? `Em ${plural(x.cha.n, 'sessão', 'sessões')} com registo antes e depois, as turmas nomearam em média ${man(x.cha.pre)} na primeira visualização do filme e ${num(x.cha.pos)} na segunda. Em média, ${man(x.cha.novas)} ${x.cha.novas === 1 ? 'foi nomeada' : 'foram nomeadas'} só na segunda.` : 'Ainda não há sessões com registo antes e depois do filme.');
-    if (x.qc.n || x.qi.n) t(['Quiz Radar', 'Registos', 'Reconhecem a pressão', 'Reconhecem a ausência de pressão'], [['Coletivo (por turma)', x.qc.n, pc(x.qc.s), pc(x.qc.e)], ['Individual', x.qi.n, pc(x.qi.s), pc(x.qi.e)]]); });
-  r(x.pais.sessoes, () => { B.push({ h2: 'Encarregados de educação: «A Cena do Chá»' }); p(x.chaEE.n ? `Em ${plural(x.chaEE.n, 'sessão', 'sessões')} com registo antes e depois, os participantes nomearam em média ${man(x.chaEE.pre)} na primeira visualização e ${num(x.chaEE.pos)} na segunda.` : 'Ainda não há sessões com registo antes e depois do filme.'); });
+    if (x.cha.n) ganhosManobras(x.man, B, 'turma', 'turmas');
+    if (x.qc.n || x.qi.n) t(['Quiz Radar', 'Registos', 'Reconhecem a pressão', 'Reconhecem a ausência de pressão'], [['Coletivo (por turma)', x.qc.n, pc(x.qc.s), pc(x.qc.e)], ['Individual', x.qi.n, pc(x.qi.s), pc(x.qi.e)]]);
+    if (x.qf.length) { t(['Família de manobras, no Quiz Radar', 'Respostas certas'], x.qf.map(q => [q.f, pc(q.p) + ` (${q.n} ${q.n === 1 ? 'resposta' : 'respostas'})`])); p('O Quiz Radar faz-se uma só vez, depois da dramatização. Por isso, mostra o que foi reconhecido, e não um ganho.'); } });
+  r(x.pais.sessoes, () => { B.push({ h2: 'Encarregados de educação: «A Cena do Chá»' }); p(x.chaEE.n ? `Em ${plural(x.chaEE.n, 'sessão', 'sessões')} com registo antes e depois, os participantes nomearam em média ${man(x.chaEE.pre)} na primeira visualização e ${num(x.chaEE.pos)} na segunda.` : 'Ainda não há sessões com registo antes e depois do filme.');
+    if (x.chaEE.n) ganhosManobras(x.manEE, B, 'sessão', 'sessões');
+    if (x.qEE.n) { t(['Quiz Radar com encarregados de educação', 'Respostas certas'], [...x.qfEE.map(q => [q.f, pc(q.p) + ` (${q.n} ${q.n === 1 ? 'resposta' : 'respostas'})`])]); } });
   if (!algum) p('Ainda não há resultados registados neste ano letivo.');
   else p('Os resultados são descritivos. Comparam as mesmas turmas em dois momentos, sem grupo de controlo.');
   h('5. Equipas que aderiram ao projeto'); const via = (l, k) => l.filter(e => (e.origem || '') === k).length;
@@ -149,7 +194,7 @@ function blocosDoRelatorio(ano, intro, cons) {
   if (x.F.length) { const tot = x.F.reduce((a, f) => a + somaF(f), 0);
     p(`Foram realizadas ${plural(x.F.length, 'formação', 'formações')}, com ${plural(tot, 'formando', 'formandos')}.`);
     t(['N.º', 'Data', 'Formação', 'Local', 'Modalidade', 'Formandos'], x.F.map((f, i) => [i + 1, dataPt(f.data), f.tema + (f.entidade ? ' — ' + f.entidade : ''), f.local || '—', MODAL[f.modalidade], somaF(f)]));
-    t(['Formandos por grupo', 'N.º'], Object.entries(GRUPOS).filter(([k]) => x.grupos[k]).map(([k, q]) => [q, x.grupos[k]]), ['Total', tot]); }
+    t(['Formandos por grupo', 'N.º'], gruposDe(x.grupos).map(k => [nomeGrupo(k), x.grupos[k]]), ['Total', tot]); }
   else p('Não há formações registadas neste ano letivo.');
   h('7. Considerações da coordenação'); if (cons.trim()) textoLivre(cons); else B.push({ falta: 'Por escrever.' });
   h('Nota sobre os dados'); p('Os dados são recolhidos pelas ferramentas do projeto, sem elementos que identifiquem os alunos ou os encarregados de educação. Cada turma conta uma só vez, com o maior número de alunos registado. As repetições do Quiz Radar feitas fora da sessão não entram nas contagens.');

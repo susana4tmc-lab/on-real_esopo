@@ -14,6 +14,15 @@ function valida(d) {
     const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 2000) throw new Aviso('O número de formandos tem de ser um número inteiro.');
     if (n) formandos[g] = n;
   }
+  // Grupos acrescentados pela coordenação: a chave é «x:» e o nome.
+  const extra = Object.entries(d.formandos || {}).filter(([k, v]) => k.startsWith('x:') && v !== '' && v != null);
+  if (extra.length > 10) throw new Aviso('São grupos a mais. O máximo é 10 acrescentados.');
+  for (const [k, v] of extra) {
+    const nome = texto(k.slice(2), 60), n = Number(v);
+    if (nome.length < 2) throw new Aviso('Falta o nome de um dos grupos acrescentados.');
+    if (!Number.isInteger(n) || n < 0 || n > 2000) throw new Aviso('O número de formandos tem de ser um número inteiro.');
+    if (n) formandos['x:' + nome] = (formandos['x:' + nome] || 0) + n;
+  }
   if (!Object.keys(formandos).length) throw new Aviso('Escreve quantos formandos houve, pelo menos num grupo.');
   const horas = d.horas === '' || d.horas == null ? null : Number(String(d.horas).replace(',', '.'));
   if (horas !== null && !(horas > 0 && horas <= 200)) throw new Aviso('A duração tem de ser um número de horas.');

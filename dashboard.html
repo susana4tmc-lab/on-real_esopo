@@ -109,6 +109,7 @@
   .cxg label { display: block; font-size: .85rem; font-weight: 700; color: var(--cinza); margin: 8px 0; }
   .cxg input, .cxg select, .cxg textarea { display: block; width: 100%; margin-top: 4px; padding: 9px; border: 1.5px solid var(--borda); border-radius: 8px; background: white; color: #1a1a2e; font: 1rem/1.45 'Segoe UI', system-ui, sans-serif; }
   .gr { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; align-items: end; } .gr4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .ex { display: flex; gap: 10px; align-items: end; } .ex label:first-child { flex: 1; max-width: 360px; } .ex label + label { width: 110px; } .ex button { margin-bottom: 8px; }
   #re-ver { max-width: 860px; } #re-ver h2 { font-size: 1.5rem; } #re-ver h3 { color: var(--roxo); font-size: 1.15rem; margin: 24px 0 8px; } #re-ver h4 { margin: 16px 0 6px; color: #2d3a84; } #re-ver .sub { color: var(--cinza); } #re-ver .n { text-align: left; } #re-ver .tot td { font-weight: 700; background: #f1edf7; } #re-ver .falta { background: #fff3d6; color: #5b3b00; padding: 10px 14px; border-radius: 8px; }
   #eq-origem { background: white; border: 1px solid var(--borda); border-left: 6px solid var(--roxo); border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; }
   #eq-origem b { color: var(--roxo); font-size: 1.3rem; } #eq-origem small { display: block; color: var(--cinza); margin-top: 4px; font-size: .85rem; }
@@ -333,7 +334,7 @@
     <form class="cxg" id="fo-form"><h2>Registar uma formação sobre o projeto</h2>
       <div class="gr"><label>Data<input type="date" name="data" required></label><label>Modalidade<select name="modalidade" required><option value="">Escolher…</option><option value="presencial">Presencial</option><option value="online">Online</option><option value="mista">Mista</option></select></label><label>Duração, em horas<input name="horas" inputmode="decimal" maxlength="5" placeholder="ex.: 2,5"></label>
       <label class="l2">Formação<input name="tema" maxlength="120" placeholder="Formação sobre o projeto ON-RE@L"></label><label class="l2">Para que equipa ou instituição<input name="entidade" maxlength="120" placeholder="ex.: UCC Odivelas"></label><label class="l2">Local<input name="local" maxlength="120" placeholder="ex.: auditório da escola-sede, Teams"></label></div>
-      <h3>Quantos formandos, por grupo</h3><div class="gr gr4" id="fo-grupos"></div><p>Total: <b id="fo-total">0</b>. Não se escrevem nomes.</p>
+      <h3>Quantos formandos, por grupo</h3><div class="gr gr4" id="fo-grupos"></div><div id="fo-extra"></div><button type="button" class="limpar-btn" id="fo-mais">+ Acrescentar outro grupo</button><p>Total: <b id="fo-total">0</b>. Não se escrevem nomes.</p>
       <p id="fo-erro" class="eq-erro" role="alert" hidden></p><button class="filtrar-btn" id="fo-guarda">+ Registar formação</button> <button type="button" class="limpar-btn" id="fo-larga" hidden>Cancelar</button></form>
     <div class="cxg"><h2>Formações registadas</h2><div id="fo-lista"></div></div>
   </main>
