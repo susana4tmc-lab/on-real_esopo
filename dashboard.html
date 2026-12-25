@@ -135,7 +135,7 @@
 <div class="dash" id="dashboard">
   <header>
     <div><h1 id="d-tit">ON-RE@L · Gestão do projeto</h1><p id="d-sub">Dados de todas as ferramentas e equipas do projeto</p></div>
-    <nav class="gestao" aria-label="Gestão do projeto"><a class="volta" href="https://portal-on-real.vercel.app/">← Voltar ao portal</a><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button><button type="button" id="g-form">🎓 Formações</button><button type="button" id="g-rel">📄 Relatório</button><a href="https://portal-on-real.vercel.app/#documentos">📁 Documentos</a></nav>
+    <nav class="gestao" aria-label="Gestão do projeto"><a class="volta" href="https://portal-on-real.vercel.app/">← Voltar ao portal</a><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button><button type="button" id="g-form">🎓 Formações</button><button type="button" id="g-rel">📄 Relatório</button><a id="g-docs" href="https://portal-on-real.vercel.app/#documentos">📁 Documentos</a></nav>
   </header>
 
   <main id="p-dash">
@@ -1590,11 +1590,11 @@ function exportar(nome) {
 (async () => {
   let eu = {};
   try { const r = await fetch('/api/dados?tabela=eu', { credentials: 'same-origin' }); if (!r.ok) throw 0; eu = await r.json(); }
-  catch (e) { $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-form').hidden = $e('g-rel').hidden = true; $e('alunos-total').textContent = 'Não foi possível confirmar o login. Atualiza a página.'; return; }
+  catch (e) { $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-form').hidden = $e('g-rel').hidden = $e('g-docs').hidden = true; $e('alunos-total').textContent = 'Não foi possível confirmar o login. Atualiza a página.'; return; }
   if (!eu.equipa) return carregarTodos().then(carregarEquipas).then(carregarProjeto);
   equipas = [eu.equipa]; ehEquipa = true;
   $e('d-tit').textContent = 'ON-RE@L · ' + eu.equipa.nome; $e('d-sub').textContent = 'Dados das sessões nas escolas desta equipa'; document.title = 'ON-RE@L · Dados da equipa';
-  $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-dash').hidden = $e('g-form').hidden = $e('g-rel').hidden = true; ['p-equipas', 'p-form', 'p-rel'].forEach(i => $e(i).remove());
+  $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-dash').hidden = $e('g-form').hidden = $e('g-rel').hidden = $e('g-docs').hidden = true; ['p-equipas', 'p-form', 'p-rel'].forEach(i => $e(i).remove());
   $e('i-equipa').innerHTML = '<option value="' + esc(eu.equipa.id) + '" selected></option>'; // o nome da equipa vai nos ficheiros Excel
   await carregarTodos(); aplicarEquipa();
 })();
