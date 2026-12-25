@@ -155,6 +155,17 @@ function numerosDoAno(ano) {
   const fis = pTur.length >= 10 && pEE.length >= 10 ? (() => { const l = MANOBRAS_CHA.map(([k, nome]) => ({ nome, a: pTur.filter(([, q]) => q[k]).length, b: pEE.filter(([, q]) => q[k]).length })), h = holm(l.map(q => fisher(q.a, pTur.length, q.b, pEE.length))); return l.map((q, i) => ({ ...q, pa: q.a / pTur.length, pb: q.b / pEE.length, p: h[i] })); })() : null;
   const incompl = [FR.filter(r => temRespostas(r) && resumoSessao(r).monitorizacao.n < 21).length, AS.filter(r => temRespostas(r) && resumoSessao(r).monitorizacao.n < 16).length];
   const mcn = pTur.length >= 10 ? (() => { const l = MANOBRAS_CHA.map(([k, nome]) => ({ nome, b: pTur.filter(([q, w]) => q[k] && !w[k]).length, c: pTur.filter(([q, w]) => !q[k] && w[k]).length })), h = holm(l.map(q => mcnemar(q.b, q.c))); return l.map((q, i) => ({ ...q, p: h[i] })); })() : null;
+  // Intervenções anteriores da turma, por resposta de quem facilita: 0, 1, 2 ou 3. «Não sei» e sem resposta ficam de fora (null).
+  // Vale a resposta dada na primeira medida do ano: no Módulo 2 feito noutro dia, a própria sessão do Módulo 1 já contaria.
+  const nivel = r => { const v = r && r.intervencao_anterior; return !v || v === 'nao_sei' ? null : v === 'nao' ? 0 : v.split(',').length; };
+  const C1 = {}; [...g(1)].sort((q, w) => dia(q).localeCompare(dia(w))).forEach(r => C1[kT(r)] = C1[kT(r)] || r);
+  const contin = continuidade(D), antes = [
+    ['1.º ciclo, 1.ª sessão: sinal de alerta, em %', Object.values(C1).map(r => [nivel(r), sensGrelha(r)])],
+    ['2.º ciclo, Módulo 1: pressão reconhecida, em %', Object.values(F1).map(r => [nivel(r), sens1(r)])],
+    ['2.º ciclo, Módulo 2: pressão reconhecida, em %', Object.keys(F2).map(k => [nivel(F1[k] || F2[k]), sens2(F2[k])])],
+    ['3.º ciclo e sec., antes: manobras nomeadas', pTur.map(([q]) => [nivel(q), q.total_identificadas || 0])],
+    ['3.º ciclo e sec., depois: manobras nomeadas', pTur.map(([q, w]) => [nivel(q), w.total_identificadas || 0])],
+  ].map(([n, l]) => ({ n, l: l.filter(q => q[0] !== null && q[1] !== null) })).filter(q => q.l.length).map(q => ({ ...q, teste: testeGrupos(q.l.filter(z => !z[0]).map(z => z[1]), q.l.filter(z => z[0]).map(z => z[1])) }));
   // equipas e formações
   const eq = equipas.filter(e => e.id !== 'loures' && (e.criado_em || '').slice(0, 10) <= fim), novas = eq.filter(e => (e.criado_em || '').slice(0, 10) >= ini);
   const F = formacoes.filter(f => f.data >= ini && f.data <= fim), grupos = {}; F.forEach(f => Object.entries(f.formandos).forEach(([k, n]) => grupos[k] = (grupos[k] || 0) + n));
@@ -162,7 +173,7 @@ function numerosDoAno(ano) {
   return { ini, fim, ano, D, ciclos: ciclos.map(([c, l]) => ({ ...c, escolas: escolasDe(l).size })), total: cont.g.total + cont.f.total + cont.c3.total, turmas: cont.g.turmas + cont.f.turmas + cont.c3.turmas, semN: cont.g.semN + cont.f.semN + cont.c3.semN, escolas: escolasDe(nota).size, semEscola: nota.filter(r => !v(r.escola)).length, agr: agrDe(nota).size, pais,
     interesse: Object.entries(SESSAO_MAIL).map(([k, t]) => [t, D.interesse.filter(r => r.sessao === k).length]), nInteresse: D.interesse.length, anc, s1: sensEsp(g(1)), s2: sensEsp(g(2)),
     m1: { n: FR.filter(temRespostas).length, p: tipo('pressao'), r: tipo('respeito') }, m2: { n: AS.filter(temRespostas).length, p: pct(M2.pressao), r: pct(M2.respeito), a: pct(escolha) },
-    man: manobras(semEE(D.cha)), manEE: manobras(D.cha.filter(ehEE)), testes, testesB, grupos2, fis, incompl, mcn, QC, QI, QE, doisModos, mat, pos, maisFalhadas, emo, comM1: comM1.length, mesmoDia, contos, nPiloto, reps: semEE(D.quiz).filter(ehRepeticao).length, escolhaFam: statsPor(AS, 'familia_ref', i => i.tipo !== 'respeito'), duv: tipo('engano'), fazFam, situacoes, cha: cha(semEE(D.cha)), chaEE: cha(D.cha.filter(ehEE)), qc: QC, qi: QI, eq, novas, F, grupos, porEquipa };
+    man: manobras(semEE(D.cha)), manEE: manobras(D.cha.filter(ehEE)), testes, testesB, contin, antes, grupos2, fis, incompl, mcn, QC, QI, QE, doisModos, mat, pos, maisFalhadas, emo, comM1: comM1.length, mesmoDia, contos, nPiloto, reps: semEE(D.quiz).filter(ehRepeticao).length, escolhaFam: statsPor(AS, 'familia_ref', i => i.tipo !== 'respeito'), duv: tipo('engano'), fazFam, situacoes, cha: cha(semEE(D.cha)), chaEE: cha(D.cha.filter(ehEE)), qc: QC, qi: QI, eq, novas, F, grupos, porEquipa };
 }
 
 const lista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0] || '';
@@ -208,6 +219,23 @@ function testeEstatistico(x, B, p, t) {
   leituraPares(x.testes, p);
   if (x.mcn) { const l = x.mcn.filter(q => q.p < 0.05 && q.c > q.b); p('Manobra a manobra, no 3.º ciclo e secundário (teste de McNemar, com a correção de Holm por serem 11 comparações): ' + (l.length ? `aumento significativo em ${lista(l.map(q => q.nome.replace(/^./, c => c.toLowerCase())))}.` : 'nenhuma mudança é significativa isoladamente.')); }
   p('Um valor de p inferior a 0,05 significa que uma diferença destas seria rara se nada tivesse mudado. Não prova que foi a sessão que a causou, porque não há grupo de comparação e o mesmo filme é visto duas vezes.' + (x.testes.some(q => q.n.startsWith('2.º')) ? ' No 2.º ciclo, as frases dos dois módulos são diferentes, o que pede mais prudência.' : ''));
+}
+// Turmas sem intervenção anterior e turmas com 1, 2 ou 3. Mesma regra dos outros grupos: menos de 6 em cada um, não se testa.
+function intervencoesAnteriores(x, B, p, t) {
+  if (!x.contin.length) return; B.push({ h2: 'Turmas com e sem intervenções anteriores' });
+  const C = x.contin, q = f => C.filter(f).length, sabe = C.filter(c => c.v === 'sim' || c.v === 'nao'), fora = C.length - sabe.length, n = c => c.v === 'sim' ? c.ant.size : 0;
+  if (!sabe.length) return p('Ainda não há turmas com esta informação. A pergunta «Esta turma já participou no projeto?» entrou nas ferramentas a 25/12/2026.');
+  const max = Math.max(1, ...sabe.map(n)), N = Array.from({ length: max + 1 }, (_, i) => i), nome = i => !i ? 'Nenhuma' : i === 1 ? '1 intervenção' : i + ' intervenções';
+  p(`Das ${plural(sabe.length, 'turma', 'turmas')} com esta informação, ${plural(q(c => c.v === 'sim'), 'já tinha participado', 'já tinham participado')} no projeto antes da primeira sessão deste ano letivo e ${plural(q(c => c.v === 'nao'), 'participou', 'participaram')} pela primeira vez.` + (fora ? ` ${plural(fora, 'turma fica', 'turmas ficam')} de fora, por não se saber ou por a sessão ser anterior à pergunta.` : ''));
+  t(['Intervenções anteriores', 'Turmas'], N.map(i => [nome(i), sabe.filter(c => n(c) === i).length]), ['Total', sabe.length]);
+  if (!x.antes.length) return;
+  t(['O que se mede (média por turma)', ...N.map(nome)], x.antes.map(m => [m.n, ...N.map(i => { const l = m.l.filter(z => z[0] === i).map(z => z[1]); return l.length ? `${d1(l.reduce((a, b) => a + b, 0) / l.length)} (${plural(l.length, 'turma', 'turmas')})` : '—'; })]));
+  const pode = x.antes.filter(m => m.teste.na >= 6 && m.teste.nb >= 6), nao = x.antes.filter(m => !pode.includes(m)), eq = v => (v < 0.001 ? 'p ' : 'p = ') + pv(v);
+  if (pode.length) { p('Teste da diferença entre as turmas sem nenhuma intervenção anterior e as que tiveram pelo menos uma:');
+    t(['O que se mede', 'Sem anterior', 'Com anterior', 'Diferença (IC 95%)', 't de Welch', 'Mann-Whitney'], pode.map(({ n, teste: q }) => [n, d1(q.ma), d1(q.mb), q.ic ? `${d1(q.m)} (${d1(q.ic[0])} a ${d1(q.ic[1])})` : d1(q.m), Math.min(q.na, q.nb) >= 10 && q.p !== null ? eq(q.p) : '—', eq(q.mw)]));
+    pode.forEach(({ n, teste: q }) => { const st = Math.min(q.na, q.nb) >= 10 && q.p !== null ? q.p < 0.05 : null, sw = q.mw < 0.05; p(`${n.split(', em %')[0].replace(': manobras nomeadas', ' do filme')}: ` + (st !== null && st !== sw ? 'os dois testes não coincidem. A diferença não se dá como demonstrada.' : sw ? `diferença estatisticamente significativa, com valores mais altos nas turmas ${q.m > 0 ? 'que já tinham participado' : 'que participaram pela primeira vez'}.` : 'sem diferença estatisticamente significativa.')); }); }
+  if (nao.length) p(pode.length ? 'Nas restantes medidas, há menos de 6 turmas num dos grupos: mostram-se só as médias.' : 'Ainda há menos de 6 turmas num dos grupos: mostram-se só as médias, sem teste estatístico.');
+  p('Estas comparações são exploratórias e mostram uma associação, não uma causa: as turmas mudam de alunos de um ano para o outro e as escolas são diferentes. Contam-se intervenções diferentes, e não sessões. As turmas com 1, 2 e 3 intervenções comparam-se só pelas médias.');
 }
 const fr = q => q && q.n ? pc(Math.round(q.ok / q.n * 100)) + ` (n=${q.n})` : '—';
 // Alunos e pais lado a lado, famílias em todas as etapas, e o que reforçar.
@@ -266,6 +294,7 @@ const NOTAS = {
   'Equipa|Agrupamentos': 'Só aparece quando há mais do que uma equipa com sessões. Cada agrupamento pertence a uma única equipa.',
   'Pais dos alunos do|Registos de interesse': 'São pais que carregaram em «Tenho interesse» no e-mail, e não os que foram a uma sessão. Olha para a última coluna: compara os ciclos mesmo quando têm números de alunos muito diferentes.',
   'Grupo|O que se mede': 'É o resumo dos ganhos. Sinal + quer dizer que melhorou. «p.p.» são pontos percentuais: passar de 50% para 80% são +30 p.p. As linhas não se comparam umas com as outras, porque medem coisas diferentes.',
+  'O que se mede (média por turma)': 'Lê por linhas, da esquerda para a direita. Se os valores sobem com o número de intervenções anteriores, as turmas que já passaram pelo projeto partem com mais vantagem. Olha sempre para o número de turmas entre parênteses: com uma ou duas, a média diz pouco.',
   'O que se compara|Pares': 'Lê da esquerda para a direita. Pares: quantas turmas têm o antes e o depois. Diferença média: quanto mudou; entre parênteses, os valores entre os quais a mudança verdadeira deverá estar. Se esse intervalo não incluir o zero, há mudança. p inferior a 0,05: a diferença seria rara se nada tivesse mudado. d: tamanho do efeito (cerca de 0,2 é pequeno, 0,5 é médio, 0,8 ou mais é grande). Um traço quer dizer que ainda há poucas turmas.',
   'Grupo e ferramenta|Registos': 'Sensibilidade e especificidade leem-se sempre juntas. Altas as duas: distinguem a pressão. Sensibilidade alta e especificidade baixa: veem pressão em tudo. Sensibilidade baixa: há pressão que lhes escapa.',
   'Sessão|Registos': 'Não juntes as duas sessões numa média: as situações das fichas são diferentes. A comparação certa é a da situação igual nas duas, na frase logo a seguir.',
@@ -351,7 +380,7 @@ function blocosDoRelatorio(ano, intro, cons) {
     if (x.chaEE.n) ganhosManobras(x.manEE, B, 'sessão', 'sessões');
 if (x.QE.n) p(`No Quiz Radar, os encarregados de educação tiveram uma sensibilidade de ${pc(x.QE.s)} e uma especificidade de ${pc(x.QE.e)} (${plural(x.QE.n, 'registo', 'registos')}).`); });
   if (!algum) p('Ainda não há resultados registados neste ano letivo.');
-  else analiseConjunta(x, B, p, t);
+  else { intervencoesAnteriores(x, B, p, t); analiseConjunta(x, B, p, t); }
   h('5. Equipas que aderiram ao projeto'); const via = (l, k) => l.filter(e => (e.origem || '') === k).length;
   if (x.eq.length) {
     p(`Aderiram ao projeto ${plural(x.novas.length, 'equipa nova', 'equipas novas')} neste ano letivo, ${via(x.novas, 'boas-praticas')} em resultado da divulgação das Boas Práticas em Saúde Escolar. Desde o início, são ${plural(x.eq.length, 'equipa', 'equipas')}, além da equipa da UCC Loures.`);

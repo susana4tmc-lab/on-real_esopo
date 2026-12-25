@@ -1014,21 +1014,22 @@ const TIPO_FRASE = { pressao: 'Pressão', engano: 'Duvidosa', respeito: 'Respeit
 const INTERV_NOME = { contos: 'Contos, Capas e Carapaças', fazedor: 'O Fazedor e a Ampulheta', cha: 'A Cena do Chá' };
 const jaSim = r => !!r.intervencao_anterior && !['nao', 'nao_sei'].includes(r.intervencao_anterior);
 const textoAnterior = r => { const v = r.intervencao_anterior; return !v ? 'Sem informação' : v === 'nao' ? 'Não' : v === 'nao_sei' ? 'Não sei' : v.split(',').map(x => INTERV_NOME[x] || x).join(' + '); };
+// Conta a primeira resposta da turma em cada ano letivo: a 2.ª sessão do mesmo ano responde sempre «Sim», por causa da 1.ª.
+const diaReg = r => (r.data_sessao || r.criado_em || r.created_at || '').slice(0, 10);
 function continuidade(D) {
   const T = {}, semEE = l => l.filter(r => !ehEE(r)), quiz = semEE(D.quiz).filter(ehColetivo), k3 = chaveTurma([...semEE(D.cha), ...quiz]);
   const junta = (lista, chave) => lista.forEach(r => {
-    const k = chave(r), t = T[k] = T[k] || { ag: r.agrupamento || '', es: '', tu: r.turma || '', ant: new Set(), v: '' };
+    const ano = diaReg(r) ? anoDe(diaReg(r)) : '', k = ano + '|' + chave(r), t = T[k] = T[k] || { ano, ag: r.agrupamento || '', es: '', tu: r.turma || '', ant: new Set(), v: '', dia: '9' };
     t.es = t.es || r.escola || '';
-    if (jaSim(r)) { t.v = 'sim'; r.intervencao_anterior.split(',').forEach(x => t.ant.add(x)); }
-    else if (r.intervencao_anterior === 'nao' && t.v !== 'sim') t.v = 'nao';
-    else if (r.intervencao_anterior === 'nao_sei' && !t.v) t.v = 'nao_sei';
+    if (!r.intervencao_anterior || diaReg(r) >= t.dia) return;
+    t.dia = diaReg(r); t.v = jaSim(r) ? 'sim' : r.intervencao_anterior; t.ant = new Set(jaSim(r) ? r.intervencao_anterior.split(',') : []);
   });
   junta(semEE(D.grelhas), kEsc); junta(semEE([...D.frases, ...D.assertivas]), kEsc); junta(semEE(D.cha), k3); junta(quiz, k3);
-  return Object.values(T).sort((a, b) => (a.ag + a.es).localeCompare(b.ag + b.es, 'pt') || a.tu.localeCompare(b.tu, 'pt', { numeric: true }));
+  return Object.values(T).sort((a, b) => b.ano.localeCompare(a.ano) || (a.ag + a.es).localeCompare(b.ag + b.es, 'pt') || a.tu.localeCompare(b.tu, 'pt', { numeric: true }));
 }
 // Uma medida por turma, tirada antes de se trabalhar o tema: 1.ª visualização da Cena do Chá e Módulo 1 do Fazedor.
 function pontoPartida(D) {
-  const primeira = (lista, chave) => { const v = {}; [...lista].sort((a, b) => (a.data_sessao || a.criado_em || '').localeCompare(b.data_sessao || b.criado_em || '')).forEach(r => { v[chave(r)] = v[chave(r)] || r; }); return Object.values(v); };
+  const primeira = (lista, chave) => { const v = {}; [...lista].sort((a, b) => diaReg(a).localeCompare(diaReg(b))).forEach(r => { const k = anoDe(diaReg(r) || '2026-09-01') + '|' + chave(r); v[k] = v[k] || r; }); return Object.values(v); };
   const pre = D.cha.filter(r => !ehEE(r) && r.momento === 'PRE'), m1 = D.frases.filter(r => !ehEE(r) && reconhecimentoM1([r]).pressao.n);
   const med = (l, f) => ({ n: l.length, m: l.length ? l.reduce((s, r) => s + f(r), 0) / l.length : null });
   const par = (l, f) => ({ sim: med(l.filter(jaSim), f), nao: med(l.filter(r => r.intervencao_anterior === 'nao'), f) });
@@ -1045,12 +1046,12 @@ function renderContinuidade() {
     ${lin(`Cena do Chá, 1.ª visualização: manobras nomeadas (em ${MANOBRAS_CHA.length})`, P.cha, '')}${lin('Fazedor, Módulo 1: pressão reconhecida', P.m1, '%')}</tbody></table></div>
     <p style="font-size:.82rem;color:var(--cinza);margin-top:10px;line-height:1.5">${poucas ? '<b>Com menos de 6 turmas em algum dos grupos, os números só descrevem.</b> ' : ''}Uma diferença mostra uma associação, e não que foi o projeto a causá-la: as turmas mudam de alunos e as escolas são diferentes. «Não sei» e «sem informação» ficam de fora desta comparação.</p>`;
   $e('ct-tabela').className = '';
-  $e('ct-tabela').innerHTML = !T.length ? '<div class="sem-dados">Sem dados.</div>' : `<div class="tabela-scroll"><table><thead><tr><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Já tinha participado?</th><th>Em quê</th></tr></thead><tbody>${linhasContinuidade(T).map(l => '<tr>' + l.map(x => `<td>${esc(x)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
+  $e('ct-tabela').innerHTML = !T.length ? '<div class="sem-dados">Sem dados.</div>' : `<div class="tabela-scroll"><table><thead><tr><th>Ano letivo</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Já tinha participado?</th><th>Em quê</th></tr></thead><tbody>${linhasContinuidade(T).map(l => '<tr>' + l.map(x => `<td>${esc(x)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
 }
-const linhasContinuidade = T => T.map(t => [t.ag, t.es, t.tu, { sim: 'Sim', nao: 'Não', nao_sei: 'Não sei' }[t.v] || 'Sem informação', Object.keys(INTERV_NOME).filter(x => t.ant.has(x)).map(x => INTERV_NOME[x]).join(' + ')]);
+const linhasContinuidade = T => T.map(t => [t.ano, t.ag, t.es, t.tu, { sim: 'Sim', nao: 'Não', nao_sei: 'Não sei' }[t.v] || 'Sem informação', Object.keys(INTERV_NOME).filter(x => t.ant.has(x)).map(x => INTERV_NOME[x]).join(' + ')]);
 function exportarContinuidade() {
-  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([['Agrupamento', 'Escola', 'Turma', 'Já tinha participado?', 'Em quê'], ...linhasContinuidade(continuidade(dados))]);
-  ws['!cols'] = [{ wch: 28 }, { wch: 28 }, { wch: 8 }, { wch: 20 }, { wch: 50 }]; XLSX.utils.book_append_sheet(wb, ws, 'Continuidade');
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([['Ano letivo', 'Agrupamento', 'Escola', 'Turma', 'Já tinha participado?', 'Em quê'], ...linhasContinuidade(continuidade(dados))]);
+  ws['!cols'] = [{ wch: 11 }, { wch: 28 }, { wch: 28 }, { wch: 8 }, { wch: 20 }, { wch: 50 }]; XLSX.utils.book_append_sheet(wb, ws, 'Continuidade');
   XLSX.writeFile(wb, 'ONREAL_Continuidade_' + new Date().toISOString().slice(0, 10) + '.xlsx');
 }
 
