@@ -1009,9 +1009,9 @@ const TIPO_FRASE = { pressao: 'Pressão', engano: 'Duvidosa', respeito: 'Respeit
 // Módulo 2 (desde 28/11/2026): reconhecimento de pressão no bloco de avaliação.
 // Pressão reconhecida = não escolheram «Aqui não há pressão»; respeitadora reconhecida = escolheram-na.
 // ── CONTINUIDADE ──
-// Resposta de quem facilita a «Esta turma já participou no projeto ON-RE@L, antes de hoje?».
+// Resposta de quem facilita a «Existem intervenções anteriores desta turma no projeto ON-RE@L?».
 // Vazio = sessão anterior à pergunta, ou quiz individual (não a faz). Nunca se conta como «Não».
-const INTERV_NOME = { contos: 'Contos, Capas e Carapaças', fazedor: 'O Fazedor e a Ampulheta', cha: 'A Cena do Chá' };
+const INTERV_NOME = { contos: 'Contos, Capas e Carapaças', fazedor: 'O Fazedor e a Ampulheta', cha: 'A Cena do Chá', pais: 'A Cena do Chá com encarregados de educação' };
 const jaSim = r => !!r.intervencao_anterior && !['nao', 'nao_sei'].includes(r.intervencao_anterior);
 const textoAnterior = r => { const v = r.intervencao_anterior; return !v ? 'Sem informação' : v === 'nao' ? 'Não' : v === 'nao_sei' ? 'Não sei' : v.split(',').map(x => INTERV_NOME[x] || x).join(' + '); };
 // Conta a primeira resposta da turma em cada ano letivo: a 2.ª sessão do mesmo ano responde sempre «Sim», por causa da 1.ª.
@@ -1038,19 +1038,19 @@ function pontoPartida(D) {
 function renderContinuidade() {
   const T = continuidade(dados), n = v => T.filter(t => t.v === v).length, P = pontoPartida(dados);
   const cartao = (x, l, c) => `<div class="ind-card ${c || ''}"><div class="num">${x}</div><div class="label">${l}</div></div>`;
-  $e('ct-ind').innerHTML = cartao(n('sim'), 'Turmas com alunos que já tinham participado', 'verde') + cartao(n('nao'), 'Turmas em que ninguém tinha participado') + cartao(n('nao_sei'), 'Turmas em que não se sabe') + cartao(n(''), 'Turmas sem informação (sessões anteriores à pergunta)');
+  $e('ct-ind').innerHTML = cartao(n('sim'), 'Turmas com intervenções anteriores', 'verde') + cartao(n('nao'), 'Turmas sem intervenções anteriores') + cartao(n('nao_sei'), 'Turmas em que não se sabe') + cartao(n(''), 'Turmas sem informação (sessões anteriores à pergunta)');
   const um = x => x.m === null ? '—' : String(Math.round(x.m * 10) / 10).replace('.', ',');
   const lin = (nome, x, u) => `<tr><td>${nome}</td><td><strong>${um(x.sim)}${x.sim.n ? u : ''}</strong> (${x.sim.n} turma${x.sim.n !== 1 ? 's' : ''})</td><td><strong>${um(x.nao)}${x.nao.n ? u : ''}</strong> (${x.nao.n} turma${x.nao.n !== 1 ? 's' : ''})</td></tr>`;
   const poucas = [P.cha, P.m1].some(x => x.sim.n < 6 || x.nao.n < 6);
-  $e('ct-comp').innerHTML = `<div class="tabela-scroll"><table><thead><tr><th>Medida, antes de trabalhar o tema</th><th>Com alunos que já participaram</th><th>Sem nenhum</th></tr></thead><tbody>
+  $e('ct-comp').innerHTML = `<div class="tabela-scroll"><table><thead><tr><th>Medida, antes de trabalhar o tema</th><th>Com intervenções anteriores</th><th>Sem nenhuma</th></tr></thead><tbody>
     ${lin(`Cena do Chá, 1.ª visualização: manobras nomeadas (em ${MANOBRAS_CHA.length})`, P.cha, '')}${lin('Fazedor, Módulo 1: pressão reconhecida', P.m1, '%')}</tbody></table></div>
-    <p style="font-size:.82rem;color:var(--cinza);margin-top:10px;line-height:1.5">${poucas ? '<b>Com menos de 6 turmas em algum dos grupos, os números só descrevem.</b> ' : ''}Uma diferença mostra uma associação, e não que foi o projeto a causá-la: basta um aluno para a turma contar, e as escolas são diferentes. «Não sei» e «sem informação» ficam de fora desta comparação.</p>`;
+    <p style="font-size:.82rem;color:var(--cinza);margin-top:10px;line-height:1.5">${poucas ? '<b>Com menos de 6 turmas em algum dos grupos, os números só descrevem.</b> ' : ''}Uma diferença mostra uma associação, e não que foi o projeto a causá-la: os alunos de cada turma mudam de um ano para o outro e as escolas são diferentes. «Não sei» e «sem informação» ficam de fora desta comparação.</p>`;
   $e('ct-tabela').className = '';
-  $e('ct-tabela').innerHTML = !T.length ? '<div class="sem-dados">Sem dados.</div>' : `<div class="tabela-scroll"><table><thead><tr><th>Ano letivo</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Alunos que já participaram?</th><th>Em quê</th></tr></thead><tbody>${linhasContinuidade(T).map(l => '<tr>' + l.map(x => `<td>${esc(x)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
+  $e('ct-tabela').innerHTML = !T.length ? '<div class="sem-dados">Sem dados.</div>' : `<div class="tabela-scroll"><table><thead><tr><th>Ano letivo</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Intervenções anteriores?</th><th>Quais</th></tr></thead><tbody>${linhasContinuidade(T).map(l => '<tr>' + l.map(x => `<td>${esc(x)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
 }
 const linhasContinuidade = T => T.map(t => [t.ano, t.ag, t.es, t.tu, { sim: 'Sim', nao: 'Não', nao_sei: 'Não sei' }[t.v] || 'Sem informação', Object.keys(INTERV_NOME).filter(x => t.ant.has(x)).map(x => INTERV_NOME[x]).join(' + ')]);
 function exportarContinuidade() {
-  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([['Ano letivo', 'Agrupamento', 'Escola', 'Turma', 'Alunos que já participaram?', 'Em quê'], ...linhasContinuidade(continuidade(dados))]);
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([['Ano letivo', 'Agrupamento', 'Escola', 'Turma', 'Intervenções anteriores?', 'Quais'], ...linhasContinuidade(continuidade(dados))]);
   ws['!cols'] = [{ wch: 11 }, { wch: 28 }, { wch: 28 }, { wch: 8 }, { wch: 20 }, { wch: 50 }]; XLSX.utils.book_append_sheet(wb, ws, 'Continuidade');
   XLSX.writeFile(wb, 'ONREAL_Continuidade_' + new Date().toISOString().slice(0, 10) + '.xlsx');
 }
@@ -1689,8 +1689,8 @@ function exportar(nome) {
     XLSX.utils.book_append_sheet(wb, ws2_c, 'Indicadores');
   }
 
-  // Última coluna, igual em todas: a turma já tinha participado no projeto?
-  rows[0].push('Alunos que já tinham participado no projeto?'); filtrado[nome].forEach((d, k) => rows[k + 1].push(textoAnterior(d)));
+  // Última coluna, igual em todas: intervenções anteriores da turma
+  rows[0].push('Intervenções anteriores no projeto'); filtrado[nome].forEach((d, k) => rows[k + 1].push(textoAnterior(d)));
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = rows[0].map(() => ({ wch: 18 }));
   XLSX.utils.book_append_sheet(wb, ws, wsName);

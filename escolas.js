@@ -48,11 +48,12 @@
     a.click();
   };
 
-  // «Algum aluno já participou numa sessão ON-RE@L?» Pergunta-se à turma; basta um aluno para ser «Sim». Só Sim, Não ou Não sei; se sim, em que intervenção.
+  // «Existem intervenções anteriores desta turma?» Só Sim, Não ou Não sei; se sim, quais. A lista é igual em todas as ferramentas.
+  // Intervenção nova: acrescenta-se aqui e em INTERV_NOME, no dashboard.html (o código não se muda depois de usado).
   // valor(): 'nao', 'nao_sei', 'contos,fazedor', null se falta responder, undefined se não se aplica (encarregados de educação).
-  const INTERV = [['contos', 'Contos, Capas e Carapaças', 1], ['fazedor', 'O Fazedor e a Ampulheta', 5], ['cha', 'A Cena do Chá', 7]];
+  const INTERV = [['contos', 'Contos, Capas e Carapaças'], ['fazedor', 'O Fazedor e a Ampulheta'], ['cha', 'A Cena do Chá'], ['pais', 'A Cena do Chá com encarregados de educação']];
   window.ONREAL_anterior = (o) => {
-    const el = (id) => document.getElementById(id), ops = INTERV.filter((x) => x[2] <= anoMax);
+    const el = (id) => document.getElementById(id), ops = INTERV;
     const chaveT = () => o.campos.map((id) => normT((el(id) || {}).value)).join('|'), semT = () => !normT((el(o.campos[2]) || {}).value);
     let resp = '', quais = new Set(), dona = '';
     if (!el('onr-ant-css')) { const s = document.createElement('style'); s.id = 'onr-ant-css'; s.textContent = '.onr-ant{text-align:left;margin:14px 0 18px;grid-column:1/-1;flex-basis:100%;font-family:inherit}.onr-ant[hidden],.onr-ant [hidden]{display:none!important}.onr-ant p{margin:0 0 8px;font-size:15px;font-weight:700;line-height:1.35;color:inherit}.onr-ant .l{display:flex;flex-wrap:wrap;gap:8px}.onr-ant .q{margin-top:12px}.onr-ant button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:10px 16px;border:2px solid rgba(128,128,150,.55);border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;line-height:1.2;display:inline-flex;align-items:center}.onr-ant button:focus-visible{outline:3px solid #ff7a1f;outline-offset:2px}.onr-ant button[aria-checked=true]{background:#4a148c;border-color:#4a148c;color:#fff}.onr-ant.esc button[aria-checked=true]{background:#ffb06b;border-color:#ffb06b;color:#1a1a2e}.onr-ant .e{margin:8px 0 0;font-size:14px;color:#c62828}.onr-ant.esc .e{color:#ffb4b4}'; document.head.append(s); }
@@ -64,12 +65,12 @@
     };
     const erro = document.createElement('p'); erro.className = 'e'; erro.setAttribute('role', 'alert'); erro.hidden = true;
     const q = document.createElement('div'); q.className = 'q';
-    cx.append(...linha('Pergunte à turma: algum aluno já participou numa sessão ON-RE@L, antes de hoje?', 'radio', [['sim', 'Sim'], ['nao', 'Não'], ['nao_sei', 'Não sei']], (v) => { resp = v; if (v !== 'sim') quais.clear(); else if (ops.length === 1) quais.add(ops[0][0]); }));
-    q.append(...linha('Em quais?', 'checkbox', ops, (v) => { if (!quais.delete(v)) quais.add(v); }));
+    cx.append(...linha('Existem intervenções anteriores desta turma no projeto ON-RE@L?', 'radio', [['sim', 'Sim'], ['nao', 'Não'], ['nao_sei', 'Não sei']], (v) => { resp = v; if (v !== 'sim') quais.clear(); }));
+    q.append(...linha('Quais?', 'checkbox', ops, (v) => { if (!quais.delete(v)) quais.add(v); }));
     cx.append(q, erro);
     const limpa = () => { resp = ''; quais.clear(); dona = ''; erro.hidden = true; ver(); };
     const ver = () => {
-      cx.hidden = normT((el(o.campos[2]) || {}).value) === 'EE'; q.hidden = resp !== 'sim' || ops.length === 1;
+      cx.hidden = normT((el(o.campos[2]) || {}).value) === 'EE'; q.hidden = resp !== 'sim';
       cx.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', b.getAttribute('role') === 'radio' ? b.dataset.v === resp : quais.has(b.dataset.v)));
     };
     // Mudou a turma: a resposta era da outra, volta a perguntar-se.
@@ -80,7 +81,7 @@
       limpa, semTurma: semT,
       valor() { confere(); return cx.hidden ? undefined : resp === 'sim' ? (quais.size ? ops.map((x) => x[0]).filter((x) => quais.has(x)).join() : null) : resp || null; },
       repoe(v) { limpa(); if (!v) return; if (v === 'nao' || v === 'nao_sei') resp = v; else { resp = 'sim'; v.split(',').forEach((x) => quais.add(x)); } dona = chaveT(); ver(); },
-      falta() { erro.textContent = resp === 'sim' ? 'Escolha em quais.' : 'Falta responder: Sim, Não ou Não sei.'; erro.hidden = false; cx.scrollIntoView({ block: 'center' }); },
+      falta() { erro.textContent = resp === 'sim' ? 'Escolha quais.' : 'Falta responder: Sim, Não ou Não sei.'; erro.hidden = false; cx.scrollIntoView({ block: 'center' }); },
     };
   };
 
