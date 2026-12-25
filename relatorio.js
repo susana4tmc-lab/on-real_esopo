@@ -202,7 +202,7 @@ function testeAlunosPais(x, p, t) {
 // Regras fixadas antes de haver resultados: menos de 6 pares, não se testa; 6 a 9, só Wilcoxon; 10 ou mais, t de Student emparelhado, confirmado pelo Wilcoxon.
 function testeEstatistico(x, B, p, t) {
   if (!x.testes.length) return; B.push({ h2: 'Teste estatístico da diferença entre os dois momentos' });
-  p('Compara-se cada turma consigo própria, antes e depois da intervenção (amostras emparelhadas). O par é a turma, e não o aluno; nas sessões com encarregados de educação, é a sessão.');
+  p('Compara-se cada turma consigo própria, em dois momentos (amostras emparelhadas). Só na Cena do Chá há uma avaliação antes e outra depois da sessão, com o mesmo filme e a mesma pergunta. No 1.º ciclo, os dois momentos são o fim de cada sessão. No 2.º ciclo, são os dois módulos, com frases diferentes. O par é a turma, e não o aluno; nas sessões com encarregados de educação, é a sessão.');
   tabelaPares(x.testes, t);
   const c3 = x.testes.find(q => q.n.startsWith('3.º')); if (c3 && x.cha.n > c3.k) p('Uma turma que repetiu a sessão entra só uma vez no teste, com o primeiro registo. Por isso, a diferença média pode não ser igual à do quadro dos ganhos, que conta todas as sessões.');
   leituraPares(x.testes, p);
@@ -237,6 +237,7 @@ function analiseConjunta(x, B, p, t) {
   if (x.nPiloto) p('A sessão piloto de «O Fazedor e a Ampulheta» (26/11/2026) conta na abrangência, mas não nos resultados, porque usou a versão anterior da ferramenta.');
   const v = [['individual', x.QI], ['coletivo', x.QC], ['com encarregados de educação', x.QE]].filter(([, q]) => q.velhos); if (v.length) p('As opções do Quiz Radar foram revistas a 31/10/2026. ' + v.map(([n, q]) => q.fora ? `No quiz ${n}, ${plural(q.fora, 'registo anterior ficou', 'registos anteriores ficaram')} de fora` : `O quiz ${n} foi feito com a versão anterior e não se compara diretamente com os outros`).join('. ') + '.');
   p('Limites: a unidade de análise é a turma, exceto no Quiz individual. Estes dados mostram o reconhecimento em situações apresentadas, e não o comportamento na vida real nem o que fica passado algum tempo. Sem grupo de comparação, as mudanças são coerentes com a intervenção, mas não provam que foi ela a causa.');
+  if (x.cha.n || x.chaEE.n) p('Tipo de estudo, só para «A Cena do Chá»: quase-experimental, de grupo único, com avaliação pré e pós-intervenção (nível de evidência 2.d, segundo o Joanna Briggs Institute). O diagnóstico e a taxonomia são investigação qualitativa e não se classificam nesta escala.');
 }
 // Anexo: o que o Guia de Interpretação manda analisar em cada ferramenta.
 function anexoAnalise(x, B, h, p, t) {
