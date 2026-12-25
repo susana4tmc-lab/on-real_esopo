@@ -941,6 +941,8 @@ addEventListener('beforeunload', ev => {
   if (porEnviar) { ev.preventDefault(); ev.returnValue = ''; }
 });
 
+// «Esta turma já participou no projeto?» (ver escolas.js)
+const anterior = Object.fromEntries(['s1', 's2'].map(s => [s, ONREAL_anterior({ campos: [s + '-agrupamento', s + '-escola', s + '-turma'], depois: document.getElementById(s + '-nalunos').closest('.id-grid') })]));
 function dadosSessao(sess) {
   const prefix = sess + '-';
   const agrupamento = document.getElementById(prefix + 'agrupamento').value || '—';
@@ -961,6 +963,7 @@ function dadosSessao(sess) {
     turma,
     data_sessao: data,
     n_alunos: parseInt(nalunos) || 0,
+    intervencao_anterior: anterior[sess].valor() || undefined,
     facilitadora: '—', // o nome de quem facilita deixou de se pedir
     s1_vermelho: parseInt(document.getElementById(sess+'-s1-v')?.textContent)||0,
     s1_amarelo:  parseInt(document.getElementById(sess+'-s1-a')?.textContent)||0,
@@ -1023,9 +1026,10 @@ async function enviarDados(sess) {
   if (e.enviado || e.aEnviar) return;
   const payload = dadosSessao(sess);
   if (!payload.turma || payload.turma === '—') { mostrarToast('Preencha a identificação da sessão antes de enviar', 'amarelo'); return; }
+  if (anterior[sess].valor() === null) { anterior[sess].falta(); mostrarToast('Falta dizer se esta turma já participou no projeto', 'amarelo'); return; }
   e.aEnviar = true; estadoEnvioGrelha(sess, 'a_enviar');
   try {
-    const r = await fetch('https://mpqxovtheecoqbermucw.supabase.co/rest/v1/grelhas', {
+    const manda = (corpo) => fetch('https://mpqxovtheecoqbermucw.supabase.co/rest/v1/grelhas', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1033,8 +1037,11 @@ async function enviarDados(sess) {
         'Authorization': 'Bearer sb_publishable_KjsZpTVoyV1J5I2371siYg_sSMjRnaQ',
         'Prefer': 'return=minimal'
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(corpo)
     });
+    let r = await manda(payload);
+    // Se a base de dados ainda não tiver a coluna, envia sem ela: o registo nunca se perde
+    if (!r.ok && payload.intervencao_anterior) r = await manda({ ...payload, intervencao_anterior: undefined });
     e.aEnviar = false;
     if (r.ok) { e.enviado = true; estadoEnvioGrelha(sess, 'ok'); mostrarResumo(sess, payload); }
     else { estadoEnvioGrelha(sess, 'erro'); }
@@ -1049,6 +1056,7 @@ function limpar(sess) {
   envioGrelha[sess] = {enviado:false, aEnviar:false};
   estadoEnvioGrelha(sess, 'espera');
   const prefix = sess + '-';
+  anterior[sess].limpa();
 
   // Campos de texto
   ['agrupamento','escola','turma','nalunos','data',

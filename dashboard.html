@@ -173,6 +173,7 @@
       <button class="proj-tab" onclick="mudarPainel('assertivas',this)">🎭 Fazedor 2 — Assertividade</button>
       <button class="proj-tab" onclick="mudarPainel('quiz',this)">📡 Quiz Radar</button>
       <button class="proj-tab" onclick="mudarPainel('cha',this)">🫖 A Cena do Chá</button>
+      <button class="proj-tab" onclick="mudarPainel('continuidade',this)">🔁 Continuidade</button>
       <button class="proj-tab" onclick="mudarPainel('interesse',this)">👨‍👩‍👧 Interesse dos pais</button>
     </div>
 
@@ -338,6 +339,16 @@
       <div class="tabela-wrap">
         <div class="tabela-header"><h2>A Cena do Chá — Nomeação de Manobras</h2><button class="export-btn" onclick="exportar('cha')">⬇ Exportar Excel</button></div>
         <div id="c-tabela" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
+      </div>
+    </div>
+
+    <!-- CONTINUIDADE: turmas que já tinham participado no projeto -->
+    <div class="painel" id="painel-continuidade">
+      <div class="indicadores" id="ct-ind"></div>
+      <div class="barras-wrap"><h3>Ponto de partida: turmas com e sem intervenção anterior</h3><div id="ct-comp"></div></div>
+      <div class="tabela-wrap">
+        <div class="tabela-header"><h2>Turmas e intervenções anteriores</h2><button class="export-btn" onclick="exportarContinuidade()">⬇ Exportar Excel</button></div>
+        <div id="ct-tabela" class="loading"><div class="spinner"></div><p>A carregar...</p></div>
       </div>
     </div>
 
@@ -861,6 +872,7 @@ function contaAlunos(D) {
   return { g, f, c3 };
 }
 function renderAlunosTotal() {
+  renderContinuidade();
   const { g, f, c3 } = contaAlunos(dados);
   const tot = g.total + f.total + c3.total;
   const sem = g.semN + f.semN + c3.semN;
@@ -996,6 +1008,52 @@ function statsPor(lista, chave, filtroItem) {
 const TIPO_FRASE = { pressao: 'Pressão', engano: 'Duvidosa', respeito: 'Respeitadora' };
 // Módulo 2 (desde 28/11/2026): reconhecimento de pressão no bloco de avaliação.
 // Pressão reconhecida = não escolheram «Aqui não há pressão»; respeitadora reconhecida = escolheram-na.
+// ── CONTINUIDADE ──
+// Resposta de quem facilita a «Esta turma já participou no projeto ON-RE@L, antes de hoje?».
+// Vazio = sessão anterior à pergunta, ou quiz individual (não a faz). Nunca se conta como «Não».
+const INTERV_NOME = { contos: 'Contos, Capas e Carapaças', fazedor: 'O Fazedor e a Ampulheta', cha: 'A Cena do Chá' };
+const jaSim = r => !!r.intervencao_anterior && !['nao', 'nao_sei'].includes(r.intervencao_anterior);
+const textoAnterior = r => { const v = r.intervencao_anterior; return !v ? 'Sem informação' : v === 'nao' ? 'Não' : v === 'nao_sei' ? 'Não sei' : v.split(',').map(x => INTERV_NOME[x] || x).join(' + '); };
+function continuidade(D) {
+  const T = {}, semEE = l => l.filter(r => !ehEE(r)), quiz = semEE(D.quiz).filter(ehColetivo), k3 = chaveTurma([...semEE(D.cha), ...quiz]);
+  const junta = (lista, chave) => lista.forEach(r => {
+    const k = chave(r), t = T[k] = T[k] || { ag: r.agrupamento || '', es: '', tu: r.turma || '', ant: new Set(), v: '' };
+    t.es = t.es || r.escola || '';
+    if (jaSim(r)) { t.v = 'sim'; r.intervencao_anterior.split(',').forEach(x => t.ant.add(x)); }
+    else if (r.intervencao_anterior === 'nao' && t.v !== 'sim') t.v = 'nao';
+    else if (r.intervencao_anterior === 'nao_sei' && !t.v) t.v = 'nao_sei';
+  });
+  junta(semEE(D.grelhas), kEsc); junta(semEE([...D.frases, ...D.assertivas]), kEsc); junta(semEE(D.cha), k3); junta(quiz, k3);
+  return Object.values(T).sort((a, b) => (a.ag + a.es).localeCompare(b.ag + b.es, 'pt') || a.tu.localeCompare(b.tu, 'pt', { numeric: true }));
+}
+// Uma medida por turma, tirada antes de se trabalhar o tema: 1.ª visualização da Cena do Chá e Módulo 1 do Fazedor.
+function pontoPartida(D) {
+  const primeira = (lista, chave) => { const v = {}; [...lista].sort((a, b) => (a.data_sessao || a.criado_em || '').localeCompare(b.data_sessao || b.criado_em || '')).forEach(r => { v[chave(r)] = v[chave(r)] || r; }); return Object.values(v); };
+  const pre = D.cha.filter(r => !ehEE(r) && r.momento === 'PRE'), m1 = D.frases.filter(r => !ehEE(r) && reconhecimentoM1([r]).pressao.n);
+  const med = (l, f) => ({ n: l.length, m: l.length ? l.reduce((s, r) => s + f(r), 0) / l.length : null });
+  const par = (l, f) => ({ sim: med(l.filter(jaSim), f), nao: med(l.filter(r => r.intervencao_anterior === 'nao'), f) });
+  return { cha: par(primeira(pre, chaveTurma(pre)), r => r.total_identificadas || 0), m1: par(primeira(m1, kEsc), r => { const p = reconhecimentoM1([r]).pressao; return p.ok / p.n * 100; }) };
+}
+function renderContinuidade() {
+  const T = continuidade(dados), n = v => T.filter(t => t.v === v).length, P = pontoPartida(dados);
+  const cartao = (x, l, c) => `<div class="ind-card ${c || ''}"><div class="num">${x}</div><div class="label">${l}</div></div>`;
+  $e('ct-ind').innerHTML = cartao(n('sim'), 'Turmas que já tinham participado', 'verde') + cartao(n('nao'), 'Turmas que participam pela primeira vez') + cartao(n('nao_sei'), 'Turmas em que não se sabe') + cartao(n(''), 'Turmas sem informação (sessões anteriores à pergunta)');
+  const um = x => x.m === null ? '—' : String(Math.round(x.m * 10) / 10).replace('.', ',');
+  const lin = (nome, x, u) => `<tr><td>${nome}</td><td><strong>${um(x.sim)}${x.sim.n ? u : ''}</strong> (${x.sim.n} turma${x.sim.n !== 1 ? 's' : ''})</td><td><strong>${um(x.nao)}${x.nao.n ? u : ''}</strong> (${x.nao.n} turma${x.nao.n !== 1 ? 's' : ''})</td></tr>`;
+  const poucas = [P.cha, P.m1].some(x => x.sim.n < 6 || x.nao.n < 6);
+  $e('ct-comp').innerHTML = `<div class="tabela-scroll"><table><thead><tr><th>Medida, antes de trabalhar o tema</th><th>Já tinham participado</th><th>Primeira vez</th></tr></thead><tbody>
+    ${lin(`Cena do Chá, 1.ª visualização: manobras nomeadas (em ${MANOBRAS_CHA.length})`, P.cha, '')}${lin('Fazedor, Módulo 1: pressão reconhecida', P.m1, '%')}</tbody></table></div>
+    <p style="font-size:.82rem;color:var(--cinza);margin-top:10px;line-height:1.5">${poucas ? '<b>Com menos de 6 turmas em algum dos grupos, os números só descrevem.</b> ' : ''}Uma diferença mostra uma associação, e não que foi o projeto a causá-la: as turmas mudam de alunos e as escolas são diferentes. «Não sei» e «sem informação» ficam de fora desta comparação.</p>`;
+  $e('ct-tabela').className = '';
+  $e('ct-tabela').innerHTML = !T.length ? '<div class="sem-dados">Sem dados.</div>' : `<div class="tabela-scroll"><table><thead><tr><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Já tinha participado?</th><th>Em quê</th></tr></thead><tbody>${linhasContinuidade(T).map(l => '<tr>' + l.map(x => `<td>${esc(x)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
+}
+const linhasContinuidade = T => T.map(t => [t.ag, t.es, t.tu, { sim: 'Sim', nao: 'Não', nao_sei: 'Não sei' }[t.v] || 'Sem informação', Object.keys(INTERV_NOME).filter(x => t.ant.has(x)).map(x => INTERV_NOME[x]).join(' + ')]);
+function exportarContinuidade() {
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([['Agrupamento', 'Escola', 'Turma', 'Já tinha participado?', 'Em quê'], ...linhasContinuidade(continuidade(dados))]);
+  ws['!cols'] = [{ wch: 28 }, { wch: 28 }, { wch: 8 }, { wch: 20 }, { wch: 50 }]; XLSX.utils.book_append_sheet(wb, ws, 'Continuidade');
+  XLSX.writeFile(wb, 'ONREAL_Continuidade_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+}
+
 function reconhecimentoM1(lista) {
   const z = { pressao:{n:0,ok:0}, respeito:{n:0,ok:0} };
   lista.filter(temRespostas).forEach(r => r.respostas.forEach(it => {
@@ -1630,6 +1688,8 @@ function exportar(nome) {
     XLSX.utils.book_append_sheet(wb, ws2_c, 'Indicadores');
   }
 
+  // Última coluna, igual em todas: a turma já tinha participado no projeto?
+  rows[0].push('Já tinha participado no projeto?'); filtrado[nome].forEach((d, k) => rows[k + 1].push(textoAnterior(d)));
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = rows[0].map(() => ({ wch: 18 }));
   XLSX.utils.book_append_sheet(wb, ws, wsName);
