@@ -1038,19 +1038,19 @@ function pontoPartida(D) {
 function renderContinuidade() {
   const T = continuidade(dados), n = v => T.filter(t => t.v === v).length, P = pontoPartida(dados);
   const cartao = (x, l, c) => `<div class="ind-card ${c || ''}"><div class="num">${x}</div><div class="label">${l}</div></div>`;
-  $e('ct-ind').innerHTML = cartao(n('sim'), 'Turmas que já tinham participado', 'verde') + cartao(n('nao'), 'Turmas que participam pela primeira vez') + cartao(n('nao_sei'), 'Turmas em que não se sabe') + cartao(n(''), 'Turmas sem informação (sessões anteriores à pergunta)');
+  $e('ct-ind').innerHTML = cartao(n('sim'), 'Turmas com alunos que já tinham participado', 'verde') + cartao(n('nao'), 'Turmas em que ninguém tinha participado') + cartao(n('nao_sei'), 'Turmas em que não se sabe') + cartao(n(''), 'Turmas sem informação (sessões anteriores à pergunta)');
   const um = x => x.m === null ? '—' : String(Math.round(x.m * 10) / 10).replace('.', ',');
   const lin = (nome, x, u) => `<tr><td>${nome}</td><td><strong>${um(x.sim)}${x.sim.n ? u : ''}</strong> (${x.sim.n} turma${x.sim.n !== 1 ? 's' : ''})</td><td><strong>${um(x.nao)}${x.nao.n ? u : ''}</strong> (${x.nao.n} turma${x.nao.n !== 1 ? 's' : ''})</td></tr>`;
   const poucas = [P.cha, P.m1].some(x => x.sim.n < 6 || x.nao.n < 6);
-  $e('ct-comp').innerHTML = `<div class="tabela-scroll"><table><thead><tr><th>Medida, antes de trabalhar o tema</th><th>Já tinham participado</th><th>Primeira vez</th></tr></thead><tbody>
+  $e('ct-comp').innerHTML = `<div class="tabela-scroll"><table><thead><tr><th>Medida, antes de trabalhar o tema</th><th>Com alunos que já participaram</th><th>Sem nenhum</th></tr></thead><tbody>
     ${lin(`Cena do Chá, 1.ª visualização: manobras nomeadas (em ${MANOBRAS_CHA.length})`, P.cha, '')}${lin('Fazedor, Módulo 1: pressão reconhecida', P.m1, '%')}</tbody></table></div>
-    <p style="font-size:.82rem;color:var(--cinza);margin-top:10px;line-height:1.5">${poucas ? '<b>Com menos de 6 turmas em algum dos grupos, os números só descrevem.</b> ' : ''}Uma diferença mostra uma associação, e não que foi o projeto a causá-la: as turmas mudam de alunos e as escolas são diferentes. «Não sei» e «sem informação» ficam de fora desta comparação.</p>`;
+    <p style="font-size:.82rem;color:var(--cinza);margin-top:10px;line-height:1.5">${poucas ? '<b>Com menos de 6 turmas em algum dos grupos, os números só descrevem.</b> ' : ''}Uma diferença mostra uma associação, e não que foi o projeto a causá-la: basta um aluno para a turma contar, e as escolas são diferentes. «Não sei» e «sem informação» ficam de fora desta comparação.</p>`;
   $e('ct-tabela').className = '';
-  $e('ct-tabela').innerHTML = !T.length ? '<div class="sem-dados">Sem dados.</div>' : `<div class="tabela-scroll"><table><thead><tr><th>Ano letivo</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Já tinha participado?</th><th>Em quê</th></tr></thead><tbody>${linhasContinuidade(T).map(l => '<tr>' + l.map(x => `<td>${esc(x)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
+  $e('ct-tabela').innerHTML = !T.length ? '<div class="sem-dados">Sem dados.</div>' : `<div class="tabela-scroll"><table><thead><tr><th>Ano letivo</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Alunos que já participaram?</th><th>Em quê</th></tr></thead><tbody>${linhasContinuidade(T).map(l => '<tr>' + l.map(x => `<td>${esc(x)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
 }
 const linhasContinuidade = T => T.map(t => [t.ano, t.ag, t.es, t.tu, { sim: 'Sim', nao: 'Não', nao_sei: 'Não sei' }[t.v] || 'Sem informação', Object.keys(INTERV_NOME).filter(x => t.ant.has(x)).map(x => INTERV_NOME[x]).join(' + ')]);
 function exportarContinuidade() {
-  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([['Ano letivo', 'Agrupamento', 'Escola', 'Turma', 'Já tinha participado?', 'Em quê'], ...linhasContinuidade(continuidade(dados))]);
+  const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet([['Ano letivo', 'Agrupamento', 'Escola', 'Turma', 'Alunos que já participaram?', 'Em quê'], ...linhasContinuidade(continuidade(dados))]);
   ws['!cols'] = [{ wch: 11 }, { wch: 28 }, { wch: 28 }, { wch: 8 }, { wch: 20 }, { wch: 50 }]; XLSX.utils.book_append_sheet(wb, ws, 'Continuidade');
   XLSX.writeFile(wb, 'ONREAL_Continuidade_' + new Date().toISOString().slice(0, 10) + '.xlsx');
 }
@@ -1690,7 +1690,7 @@ function exportar(nome) {
   }
 
   // Última coluna, igual em todas: a turma já tinha participado no projeto?
-  rows[0].push('Já tinha participado no projeto?'); filtrado[nome].forEach((d, k) => rows[k + 1].push(textoAnterior(d)));
+  rows[0].push('Alunos que já tinham participado no projeto?'); filtrado[nome].forEach((d, k) => rows[k + 1].push(textoAnterior(d)));
   const ws = XLSX.utils.aoa_to_sheet(rows);
   ws['!cols'] = rows[0].map(() => ({ wch: 18 }));
   XLSX.utils.book_append_sheet(wb, ws, wsName);

@@ -1026,7 +1026,7 @@ async function enviarDados(sess) {
   if (e.enviado || e.aEnviar) return;
   const payload = dadosSessao(sess);
   if (!payload.turma || payload.turma === '—') { mostrarToast('Preencha a identificação da sessão antes de enviar', 'amarelo'); return; }
-  if (anterior[sess].valor() === null) { anterior[sess].falta(); mostrarToast('Falta dizer se esta turma já participou no projeto', 'amarelo'); return; }
+  if (anterior[sess].valor() === null) { anterior[sess].falta(); mostrarToast('Falta dizer se algum aluno já participou no projeto', 'amarelo'); return; }
   e.aEnviar = true; estadoEnvioGrelha(sess, 'a_enviar');
   try {
     const manda = (corpo) => fetch('https://mpqxovtheecoqbermucw.supabase.co/rest/v1/grelhas', {
