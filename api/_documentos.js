@@ -29,10 +29,10 @@ export async function lista() {
 // O nome guardado: data e hora, e o resto em código. A partilha também vai no nome, por isso mudá-la é mudar o nome.
 export const nomeDe = (quando, { categoria, titulo, ficheiro, partilhado, tipo }) =>
   quando + '_' + Buffer.from(JSON.stringify([categoria, titulo, ficheiro, partilhado ? 1 : 0])).toString('base64url') + '.' + tipo;
-export async function abre(k, soPartilhados) {
+export async function abre(k, soPartilhados, baixar) {
   const d = typeof k === 'string' && le({ name: k });
   if (!d || d.tipo === 'link' || (soPartilhados && !d.partilhado)) throw new Aviso('Documento não encontrado.');
   let r;
   try { r = await armazem('object/sign/' + PASTA + '/' + k, { method: 'POST', body: { expiresIn: 60 } }); } catch (e) { if (e.status === 400 || e.status === 404) throw new Aviso('Este documento já não está disponível. Atualiza a página.'); throw e; }
-  return armazem.base + r.signedURL + (aberto.has(d.tipo) ? '' : '&download=' + encodeURIComponent(d.ficheiro));
+  return armazem.base + r.signedURL + (aberto.has(d.tipo) && !baixar ? '' : '&download=' + encodeURIComponent(d.ficheiro));
 }

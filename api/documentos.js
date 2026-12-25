@@ -20,7 +20,8 @@ export default function handler(req, res) {
     if (req.method === 'GET') {
       const k = req.query?.abrir;
       if (!k) return res.status(200).json(await lista());
-      res.setHeader('Location', await abre(k));
+      if (req.query.url) return res.status(200).json({ para: await abre(k) }); // para o visor.html
+      res.setHeader('Location', await abre(k, false, !!req.query.baixar));
       res.setHeader('Referrer-Policy', 'no-referrer');
       return res.status(302).send('');
     }

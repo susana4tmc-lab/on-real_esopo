@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Documento · ON-RE@L</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e6f0;color:#1a1a2e;font-family:'Segoe UI',system-ui,sans-serif}[hidden]{display:none!important}
+#topo{position:sticky;top:0;z-index:5;background:#4a148c;color:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 18px}#h{font-size:1.05rem;margin:0;flex:1 1 220px;overflow-wrap:anywhere}#h small{display:block;font-weight:400;font-size:.82rem;opacity:.85}
+.b{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:#fff;color:#4a148c;font:700 .95rem 'Segoe UI',system-ui,sans-serif;text-decoration:none;cursor:pointer}.b:focus-visible,button:focus-visible{outline:3px solid #ff7a1f;outline-offset:2px}
+#m{max-width:640px;margin:48px auto;padding:24px;background:#fff;border-radius:14px;text-align:center;line-height:1.5}#nota{margin:0;padding:8px 18px;background:#fff6e0;font-size:.88rem;text-align:center}
+#d{overflow-x:auto}#d .docx-wrapper{background:none;padding:18px 0}#d .docx-wrapper>section.docx{box-shadow:0 2px 12px #1f0b4230;margin-bottom:18px}
+#f{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px 0}#f button{border:1.5px solid #bfa6df;background:#fff;color:#4a148c;border-radius:9px;padding:8px 14px;min-height:40px;font:700 .88rem 'Segoe UI',system-ui,sans-serif;cursor:pointer}#f button[aria-pressed=true]{background:#4a148c;color:#fff}
+#t{margin:12px 18px;overflow:auto;background:#fff;border-radius:10px;max-height:calc(100vh - 150px)}#t table{border-collapse:collapse;font-size:.88rem}#t td{border:1px solid #ddd6ea;padding:6px 10px;vertical-align:top;max-width:460px;white-space:pre-wrap;overflow-wrap:anywhere}#t tr:first-child td{font-weight:700;background:#f1edf7}#t td.n{text-align:right;white-space:nowrap}
+</style></head><body>
+<header id="topo"><h1 id="h">Documento</h1><a class="b" id="baixa" hidden>⬇ Descarregar</a></header>
+<p id="nota" hidden></p><div id="m" role="status">A abrir o documento…</div><div id="d"></div><div id="f" hidden></div><div id="t" hidden></div>
+<script>
+// Lê Word e Excel no próprio navegador: o documento não passa por nenhum serviço de fora.
+// Igual na Gestão do projeto (?de=documentos) e no Portal (?de=partilhas). O documento vem depois do #.
+(async () => {
+  const $ = i => document.getElementById(i), k = decodeURIComponent(location.hash.slice(1)), de = new URLSearchParams(location.search).get('de') === 'partilhas' ? 'partilhas' : 'documentos';
+  const lib = s => new Promise((ok, no) => { const e = document.createElement('script'); e.src = '/ler/' + s; e.onload = ok; e.onerror = () => no(Error()); document.head.append(e); });
+  const tipo = k.slice(k.lastIndexOf('.') + 1); let tit = 'Documento', fich = '';
+  try { const b = atob(k.slice(18, k.lastIndexOf('.')).replace(/-/g, '+').replace(/_/g, '/')); [, tit, fich] = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)))); } catch { $('m').textContent = 'Este documento não existe. Fecha esta página e abre-o outra vez na lista.'; return; }
+  document.title = tit + ' · ON-RE@L'; $('h').textContent = tit; const s = document.createElement('small'); s.textContent = fich; $('h').append(s);
+  const api = '/api/' + de + '?abrir=' + encodeURIComponent(k); $('baixa').href = api + '&baixar=1'; $('baixa').hidden = false;
+  let dados;
+  try {
+    const r = await fetch(api + '&url=1'), j = await r.json().catch(() => ({})); if (!r.ok) { $('m').textContent = j.erro || 'Não foi possível abrir. Tenta daqui a pouco.'; return; }
+    const f = await fetch(j.para, { credentials: 'omit' }); if (!f.ok) throw 0; dados = await f.arrayBuffer();
+  } catch { $('m').textContent = 'Não foi possível abrir aqui. Verifica a internet ou carrega em «Descarregar».'; return; }
+  try {
+    if (tipo === 'docx') {
+      await lib('jszip.min.js'); await lib('docx-preview.min.js');
+      await docx.renderAsync(dados, $('d'), null, { inWrapper: true, renderAltChunks: false, useBase64URL: true });
+      $('d').querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (h.startsWith('#')) return; if (/^(https?|mailto):/i.test(h)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } else a.removeAttribute('href'); });
+      // Sem as letras do Word (num telemóvel, por exemplo), usa umas parecidas em vez de letras com patilha.
+      const letra = v => /serif|system-ui/i.test(v) || /times|georgia|cambria|garamond/i.test(v) ? v : v + ", Carlito, 'Segoe UI', system-ui, sans-serif";
+      // E o tipo de letra do estilo «Normal» tem de chegar ao texto (a biblioteca deixa-o só no parágrafo).
+      $('d').querySelectorAll('style').forEach(e => { e.textContent = e.textContent.replace(/\.docx p, (p\.[\w-]+) span \{/g, '.docx p, .docx p span, $1 span {').replace(/font-family:\s*([^;}]+)/g, (_, v) => 'font-family: ' + letra(v.trim())); });
+      $('d').querySelectorAll('[style*="font-family"]').forEach(e => { e.style.fontFamily = letra(e.style.fontFamily); });
+      const cabe = () => { const p = $('d').querySelector('section.docx'); if (p) { $('d').style.zoom = 1; const w = p.offsetWidth + 24; $('d').style.zoom = w > innerWidth ? innerWidth / w : 1; } }; cabe(); addEventListener('resize', cabe);
+      $('nota').textContent = 'É uma vista rápida: as páginas e os espaços podem ficar um pouco diferentes do Word.'; $('nota').hidden = false;
+    } else if (tipo === 'xlsx' || tipo === 'xls') {
+      await lib('xlsx.full.min.js'); const wb = XLSX.read(dados, { cellDates: true }), folhas = wb.SheetNames.filter((n, i) => !wb.Workbook?.Sheets?.[i]?.Hidden), MAX = 1000;
+      const mostra = n => {
+        const L = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '', blankrows: false }), c = Math.max(0, ...L.slice(0, MAX).map(l => { let i = l.length; while (i && l[i - 1] === '') i--; return i; })), t = document.createElement('table');
+        L.slice(0, MAX).forEach(l => { const tr = t.insertRow(); for (let i = 0; i < c; i++) { const td = tr.insertCell(), v = l[i] ?? ''; td.textContent = v; if (v !== '' && /^-?[\d\s.,]+%?$/.test(v)) td.className = 'n'; } });
+        $('t').replaceChildren(L.length ? t : 'Folha vazia.'); $('t').scrollTop = 0;
+        [...$('f').children].forEach(b => b.setAttribute('aria-pressed', b.textContent === n));
+        $('nota').textContent = 'É uma vista rápida, só para ler.' + (L.length > MAX ? ` Mostra as primeiras ${MAX} linhas de ${L.length}. Para ver tudo, descarrega.` : ''); $('nota').hidden = false;
+      };
+      $('f').replaceChildren(...folhas.map(n => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => mostra(n); return b; })); $('f').hidden = folhas.length < 2; $('t').hidden = false; mostra(folhas[0]);
+    } else { $('m').textContent = 'Este tipo de ficheiro não abre aqui. Carrega em «Descarregar».'; return; }
+    $('m').hidden = true;
+  } catch (e) { console.error(e); $('d').replaceChildren(); $('m').hidden = false; $('m').textContent = 'Não consegui mostrar este documento. Carrega em «Descarregar» para o abrir no teu computador.'; }
+})();
+</script></body></html>

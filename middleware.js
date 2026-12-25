@@ -4,7 +4,7 @@
 // Utilizadores da coordenação na variável PORTAL_USERS do Vercel:  utilizador:palavrapasse  separados por vírgulas.
 
 export const config = {
-  matcher: ['/dashboard.html', '/dashboard', '/api/dados', '/api/equipas', '/api/projeto', '/api/documentos', '/ajuda/gestao.mp4', '/ajuda/gestao.jpg'],
+  matcher: ['/dashboard.html', '/dashboard', '/api/dados', '/api/equipas', '/api/projeto', '/api/documentos', '/visor.html', '/visor', '/ajuda/gestao.mp4', '/ajuda/gestao.jpg'],
 };
 
 const EQUIPA = 'https://on-real-esopo.vercel.app/api/equipa';
