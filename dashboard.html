@@ -120,9 +120,10 @@
   #ed input, #ed textarea { width: 100%; border: 1.5px solid var(--borda); border-radius: 8px; padding: 9px; font: 1rem 'Segoe UI', system-ui, sans-serif; }
   #ed .tira { border: 0; background: none; color: var(--vermelho); font-weight: 700; padding: 8px 0 0; cursor: pointer; }
   #ed { max-height: 88vh; overflow: auto; }
-  #cred, #ed { margin: auto; border: 0; border-radius: 16px; padding: 24px; width: min(92vw, 520px); }
-  #cred::backdrop, #ed::backdrop { background: rgba(26,26,46,.6); }
-  #cred h2, #ed h2 { color: var(--roxo); font-size: 1.2rem; margin-bottom: 8px; }
+  #fl label { display: block; font-weight: 700; margin: 12px 0 4px; } #fl input { width: 100%; border: 1.5px solid var(--borda); border-radius: 8px; padding: 10px; font: 1rem 'Segoe UI', system-ui, sans-serif; margin-bottom: 14px; }
+  #cred, #ed, #fl { margin: auto; border: 0; border-radius: 16px; padding: 24px; width: min(92vw, 520px); }
+  #cred::backdrop, #ed::backdrop, #fl::backdrop { background: rgba(26,26,46,.6); }
+  #cred h2, #ed h2, #fl h2 { color: var(--roxo); font-size: 1.2rem; margin-bottom: 8px; }
   #cred pre { white-space: pre-wrap; background: var(--fundo); border: 1px solid var(--borda); border-radius: 10px; padding: 14px; margin: 14px 0; font: .92rem/1.55 'Segoe UI', system-ui, sans-serif; }
   .volta { color: white; font-weight: 700; padding: 8px 14px; border-radius: 8px; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
   .volta:hover, .volta:focus-visible { background: rgba(255,255,255,.15); }
@@ -367,6 +368,7 @@
     <div id="do-lista"></div>
   </main>
   <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p><b>Três passos:</b> 1. o nome do agrupamento; 2. cada escola; 3. as turmas, com o nome que a escola lhes dá. No fim, «Guardar».<br>Nas sessões, escola e turma passam a escolher-se numa lista.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
+  <dialog id="fl" aria-labelledby="fl-t"><form id="fl-f"><h2 id="fl-t">Trocar o formulário dos pais</h2><p>É o que abre no botão «Quero ser avisado» dos e-mails. Os e-mails já enviados continuam a abrir o antigo.</p><label for="fl-l">Link do formulário novo</label><input id="fl-l" type="url" required autocomplete="off"><p id="fl-e" class="eq-erro" role="alert" hidden></p><button class="filtrar-btn">Guardar</button> <button type="button" class="limpar-btn" id="fl-x">Cancelar</button></form></dialog>
   <dialog id="cred" aria-labelledby="cred-t"><h2 id="cred-t"></h2><p>Copia agora esta mensagem e envia-a à equipa. <b>A palavra-passe só aparece esta vez.</b> Se se perder, crias outra.</p><pre id="cred-msg"></pre><button type="button" class="filtrar-btn" id="cred-copia">📋 Copiar a mensagem</button> <button type="button" class="limpar-btn" id="cred-fecha">Fechar</button></dialog>
 </div>
 
@@ -645,13 +647,23 @@ function renderEquipas() {
       <li>${ag ? '🏫 ' + ag : '⚠️ Ainda sem agrupamentos'}</li>
       ${eu || !('origem' in e) ? '' : `<li><label>🧭 Conheceu o projeto por: <select data-origem><option value="" disabled${e.origem ? '' : ' selected'}>Responde ao entrar no Portal</option>${Object.entries(ORIGENS).map(([k, t]) => `<option value="${k}"${e.origem === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></li>`}
       <li>👨‍👩‍👧 Registos de interesse dos pais: <b>${n}</b></li></ul>
-      ${eu ? '<div class="ac"><button data-a="editar">✏️ Escolas</button></div>' : `<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="senha">🔑 Nova palavra-passe</button><button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>${e.ativa ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
+      ${eu ? '<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="formulario">✏️ Formulário dos pais</button></div>' : `<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="senha">🔑 Nova palavra-passe</button><button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>${e.ativa ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
   }).join('');
 }
 function mostrarCredenciais(e, senha) {
   $e('cred-t').textContent = 'Acesso da equipa ' + e.nome;
   $e('cred-msg').textContent = `Acesso ao Portal ON-RE@L\n\nPortal: https://portal-on-real.vercel.app/\nLogin: ${e.id}\nPalavra-passe: ${senha}\n\nAo entrar pela primeira vez, abram «A minha equipa» e liguem o vosso formulário e as vossas escolas.\nCom o mesmo login, «Os nossos dados» abre o Dashboard com as sessões das vossas escolas.\nEste acesso é só da vossa equipa: não o partilhem com outras.`;
   $e('cred').showModal();
+}
+function trocarFormulario(e) {
+  $e('fl-l').value = ''; $e('fl-e').hidden = true; $e('fl').showModal();
+  $e('fl-x').onclick = () => $e('fl').close();
+  $e('fl-f').onsubmit = async ev => {
+    ev.preventDefault(); const b = $e('fl-f').querySelector('.filtrar-btn'); b.disabled = true; $e('fl-e').hidden = true;
+    try { await pedirEquipas({ acao: 'formulario', id: e.id, formulario: $e('fl-l').value }); $e('fl').close(); await carregarEquipas(); }
+    catch (x) { $e('fl-e').textContent = x.message; $e('fl-e').hidden = false; }
+    b.disabled = false;
+  };
 }
 function poeAgr(a) {
   const d = document.createElement('div'); d.className = 'ag';
@@ -688,6 +700,7 @@ $e('eq-lista').onclick = async ev => {
   const b = ev.target.closest('button[data-a]'); if (!b) return;
   const e = equipas.find(x => x.id === b.closest('.eq').dataset.id), a = b.dataset.a, n = (todos.interesse || []).filter(d => equipaDe(d) === e.id).length;
   if (a === 'editar') return editarEscolas(e);
+  if (a === 'formulario') return trocarFormulario(e);
   const p = { senha: `Criar uma palavra-passe nova para ${e.nome}? A antiga deixa de funcionar.`, ativa: e.ativa ? `Suspender ${e.nome}? Deixa de entrar no portal, dentro de um minuto. Os dados ficam guardados.` : '', apagar: `Apagar ${e.nome} de vez? Apaga também ${n} registo(s) de interesse dos pais desta equipa. Não se pode desfazer.` }[a];
   if (p && !confirm(p)) return;
   b.disabled = true; erroEquipas();
