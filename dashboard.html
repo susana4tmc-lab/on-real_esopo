@@ -90,7 +90,7 @@
   .loading { padding: 40px; text-align: center; color: var(--cinza); }
   .spinner { width: 32px; height: 32px; border: 3px solid var(--borda); border-top-color: var(--roxo); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
   .gestao { display: flex; gap: 8px; }
-  .gestao button { padding: 9px 16px; border: 1.5px solid rgba(255,255,255,.5); border-radius: 9px; background: transparent; color: white; font: 700 .85rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
+  .gestao button, .gestao a:not(.volta) { padding: 9px 16px; border: 1.5px solid rgba(255,255,255,.5); border-radius: 9px; background: transparent; color: white; font: 700 .85rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; text-decoration: none; }
   .gestao button[aria-current="true"] { background: white; color: var(--roxo); }
   [hidden] { display: none !important; }
   .nova { background: white; border: 1px solid var(--borda); border-radius: 12px; padding: 16px; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
@@ -135,7 +135,7 @@
 <div class="dash" id="dashboard">
   <header>
     <div><h1 id="d-tit">ON-RE@L · Gestão do projeto</h1><p id="d-sub">Dados de todas as ferramentas e equipas do projeto</p></div>
-    <nav class="gestao" aria-label="Gestão do projeto"><a class="volta" href="https://portal-on-real.vercel.app/">← Voltar ao portal</a><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button><button type="button" id="g-form">🎓 Formações</button><button type="button" id="g-rel">📄 Relatório</button></nav>
+    <nav class="gestao" aria-label="Gestão do projeto"><a class="volta" href="https://portal-on-real.vercel.app/">← Voltar ao portal</a><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button><button type="button" id="g-form">🎓 Formações</button><button type="button" id="g-rel">📄 Relatório</button><a href="https://portal-on-real.vercel.app/#documentos">📁 Documentos</a></nav>
   </header>
 
   <main id="p-dash">
