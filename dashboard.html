@@ -907,10 +907,9 @@ function renderGrelhas() {
       <td>${r.n_alunos||''}</td><td>${r.facilitadora||''}</td>
       <td>${badge(r,'s1')}</td><td>${badge(r,'s2')}</td><td>${badge(r,'s3')}</td><td>${badge(r,'s4')}</td>
       <td><strong>${fmtPct(sensGrelha(r))}</strong></td><td><strong>${fmtPct(espGrelha(r))}</strong></td>
-      <td>${r.envolvimento||'—'}</td>
-      <td style="max-width:180px">${r.notas||''}</td></tr>`).join('');
+      <td>${r.envolvimento||'—'}</td></tr>`).join('');
   document.getElementById('g-tabela').innerHTML = `<div class="tabela-scroll"><table>
-    <thead><tr><th>Data</th><th>Sessão</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Alunos</th><th>Facilitadora</th><th>S1</th><th>S2 (âncora)</th><th>S3</th><th>S4</th><th>Sensibilidade</th><th>Especificidade</th><th>Envolvimento</th><th>Notas</th></tr></thead>
+    <thead><tr><th>Data</th><th>Sessão</th><th>Agrupamento</th><th>Escola</th><th>Turma</th><th>Alunos</th><th>Facilitadora</th><th>S1</th><th>S2 (âncora)</th><th>S3</th><th>S4</th><th>Sensibilidade</th><th>Especificidade</th><th>Envolvimento</th></tr></thead>
     <tbody>${linhas}</tbody></table></div>`;
 }
 
@@ -1305,18 +1304,18 @@ function exportar(nome) {
 
   if (nome === 'grelhas') {
     rows = [['Data','Sessão','Agrupamento','Escola','Turma','N.º Alunos','Facilitadora',
-      'S1 Verm','S1 Amar','S1 Verde','S1 Hesit.','S1 Rec.','S1 Verbal',
-      'S2 Verm','S2 Amar','S2 Verde','S2 Hesit.','S2 Rec.','S2 Verbal',
-      'S3 Verm','S3 Amar','S3 Verde','S3 Hesit.','S3 Rec.','S3 Verbal',
-      'S4 Verm','S4 Amar','S4 Verde','S4 Hesit.','S4 Rec.','S4 Verbal',
-      'Sensibilidade %','Especificidade %','Envolvimento','Notas']];
+      'S1 Verm','S1 Amar','S1 Verde','S1 Hesit.','S1 Rec.',
+      'S2 Verm','S2 Amar','S2 Verde','S2 Hesit.','S2 Rec.',
+      'S3 Verm','S3 Amar','S3 Verde','S3 Hesit.','S3 Rec.',
+      'S4 Verm','S4 Amar','S4 Verde','S4 Hesit.','S4 Rec.',
+      'Sensibilidade %','Especificidade %','Envolvimento']];
     filtrado.grelhas.forEach(d => rows.push([
       (d.criado_em||'').slice(0,10), GRELHA_CFG[sessaoGrelha(d)].nome, d.agrupamento, d.escola, d.turma, d.n_alunos, d.facilitadora,
-      d.s1_vermelho,d.s1_amarelo,d.s1_verde,d.s1_hesitacao,d.s1_reconhecimento,d.s1_verbal,
-      d.s2_vermelho,d.s2_amarelo,d.s2_verde,d.s2_hesitacao,d.s2_reconhecimento,d.s2_verbal,
-      d.s3_vermelho,d.s3_amarelo,d.s3_verde,d.s3_hesitacao,d.s3_reconhecimento,d.s3_verbal,
-      d.s4_vermelho,d.s4_amarelo,d.s4_verde,d.s4_hesitacao,d.s4_reconhecimento,d.s4_verbal,
-      sensGrelha(d), espGrelha(d), d.envolvimento, d.notas
+      d.s1_vermelho,d.s1_amarelo,d.s1_verde,d.s1_hesitacao,d.s1_reconhecimento,
+      d.s2_vermelho,d.s2_amarelo,d.s2_verde,d.s2_hesitacao,d.s2_reconhecimento,
+      d.s3_vermelho,d.s3_amarelo,d.s3_verde,d.s3_hesitacao,d.s3_reconhecimento,
+      d.s4_vermelho,d.s4_amarelo,d.s4_verde,d.s4_hesitacao,d.s4_reconhecimento,
+      sensGrelha(d), espGrelha(d), d.envolvimento
     ]));
     wsName = 'Grelhas ON-RE@L'; filename = 'ONREAL_Grelhas_' + data + '.xlsx';
 
