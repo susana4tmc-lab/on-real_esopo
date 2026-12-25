@@ -141,6 +141,7 @@
   .gestao { grid-area: 1 / 1; align-self: start; position: sticky; top: 84px; margin: 16px 14px; display: flex; flex-direction: column; gap: 7px; } .gestao[hidden] { display: none; } .dir { min-width: 0; }
   .gestao button { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 7px 13px; border: 1px solid rgba(74,20,140,.12); border-radius: 10px; background: white; color: var(--texto); font: 700 .95rem 'Segoe UI', system-ui, sans-serif; text-align: left; cursor: pointer; }
   .gestao button span { width: 1.5rem; text-align: center; font-size: 1.15rem; } .gestao button:hover { background: var(--roxo-c); } .gestao button[aria-current="true"] { background: var(--roxo); color: white; border-color: var(--roxo); }
+  #vd { display: block; width: min(100%, calc((100vh - 300px) * 16 / 9)); min-width: min(100%, 300px); height: auto; border-radius: 12px; background: #2f0b5e; } .cxg .vd-c { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 0; }
   @media (max-width: 760px) { .corpo { display: block; } .corpo::before { display: none; } .gestao { position: static; margin: 0; padding: 12px; background: #E3D7F2; display: grid; grid-template-columns: 1fr 1fr; } .gestao[hidden] { display: none; } }
   @keyframes spin { to { transform: rotate(360deg); } }
 </style>
@@ -160,6 +161,7 @@
     <button type="button" id="g-equipas"><span aria-hidden="true">👥</span>Equipas</button>
     <button type="button" id="g-form"><span aria-hidden="true">🎓</span>Formações</button>
     <button type="button" id="g-rel"><span aria-hidden="true">📄</span>Relatório</button>
+    <button type="button" id="g-ajuda"><span aria-hidden="true">🎬</span>Ver como se faz</button>
   </nav>
   <div class="dir">
   <main id="p-dash">
@@ -369,6 +371,11 @@
       <label>Introdução<textarea id="re-intro" rows="9" maxlength="8000"></textarea></label><label>Considerações da coordenação (interpretação, dificuldades, próximos passos)<textarea id="re-cons" rows="6" maxlength="8000"></textarea></label>
       <button type="button" class="limpar-btn" id="re-guarda">Guardar os textos</button> <button type="button" class="filtrar-btn" id="re-word">⬇ Descarregar em Word</button> <span id="re-guardado" role="status"></span></div>
     <div class="cxg" id="re-ver"></div>
+  </main>
+  <main id="p-ajuda" hidden>
+    <div class="cxg"><h2>Ver como se faz</h2><p>O que a coordenação faz aqui, em 2 minutos. Tem legendas e música de fundo: também se vê bem sem som. Os dados do vídeo são inventados.</p>
+      <video id="vd" controls preload="none" playsinline width="1920" height="1080" poster="/ajuda/gestao.jpg" src="/ajuda/gestao.mp4">O navegador não mostra este vídeo.</video>
+      <p class="vd-c">Ir para: <button type="button" class="limpar-btn" data-t="12.6">Documentos</button> <button type="button" class="limpar-btn" data-t="41.1">Dashboard</button> <button type="button" class="limpar-btn" data-t="72.9">Equipas</button> <button type="button" class="limpar-btn" data-t="86.4">Formações</button> <button type="button" class="limpar-btn" data-t="94.1">Relatório</button></p></div>
   </main>
   <main id="p-docs" hidden>
     <div class="cxg" id="do-cx"><h2>Inserir documentos</h2><p>PDF, Word, Excel, PowerPoint ou imagem, até 45 MB. Ficam só para a coordenação, a não ser que escolhas partilhar com as equipas.</p>
@@ -620,12 +627,14 @@ function exportarInteresse() {
 
 // ── Equipas do projeto ──
 const $e = id => document.getElementById(id);
-const PAGINAS = { 'g-dash': 'p-dash', 'g-equipas': 'p-equipas', 'g-form': 'p-form', 'g-rel': 'p-rel', 'g-docs': 'p-docs' };
+const PAGINAS = { 'g-dash': 'p-dash', 'g-equipas': 'p-equipas', 'g-form': 'p-form', 'g-rel': 'p-rel', 'g-docs': 'p-docs', 'g-ajuda': 'p-ajuda' };
 Object.keys(PAGINAS).forEach(b => $e(b).onclick = () => {
   Object.entries(PAGINAS).forEach(([k, p]) => { $e(p).hidden = k !== b; $e(k).setAttribute('aria-current', k === b); });
+  if (b !== 'g-ajuda') $e('vd').pause();
   if (b === 'g-rel') enchAnos();
   if (b === 'g-docs') carregaDocs();
 });
+document.querySelectorAll('.vd-c button').forEach(b => b.onclick = () => { const v = $e('vd'), vai = () => { v.currentTime = +b.dataset.t; v.play().catch(() => {}); }; if (v.readyState) vai(); else { v.addEventListener('loadedmetadata', vai, { once: true }); v.load(); } });
 async function pedirEquipas(corpo) {
   const r = await fetch('/api/equipas', corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ONREAL': '1' }, body: JSON.stringify(corpo) } : {});
   const d = await r.json().catch(() => ({}));
@@ -1643,7 +1652,7 @@ function exportar(nome) {
   if (!eu.equipa) return carregarTodos().then(carregarEquipas).then(carregarProjeto);
   equipas = [eu.equipa]; ehEquipa = true;
   $e('d-tit').textContent = 'ON-RE@L · ' + eu.equipa.nome; $e('d-sub').textContent = 'Dados das sessões nas escolas desta equipa'; document.title = 'ON-RE@L · Dados da equipa';
-  $e('d-equipa').hidden = $e('g-menu').hidden = true; ['p-equipas', 'p-form', 'p-rel', 'p-docs'].forEach(i => $e(i).remove());
+  $e('d-equipa').hidden = $e('g-menu').hidden = true; ['p-equipas', 'p-form', 'p-rel', 'p-docs', 'p-ajuda'].forEach(i => $e(i).remove());
   $e('i-equipa').innerHTML = '<option value="' + esc(eu.equipa.id) + '" selected></option>'; // o nome da equipa vai nos ficheiros Excel
   await carregarTodos(); aplicarEquipa();
 })();
