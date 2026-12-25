@@ -63,13 +63,29 @@ export function validaOrigem(o) {
   return o;
 }
 
+// Formulários da Microsoft: link curto (/r/ ou /e/) ou a página de resposta.
+async function validaMicrosoft(t, id) {
+  const u = new URL(t);
+  if (/designpage|sharingpage|shareformpage|analysis/i.test(u.pathname + u.search + u.hash)) throw new Aviso('Este é o link de editar ou de duplicar, que é só vosso. No Microsoft Forms, carreguem em «Recolher respostas» e copiem essa ligação.');
+  const curto = u.pathname.match(/^\/(r|e)\/[A-Za-z0-9]{6,20}\/?$/), n = u.searchParams.get('id') || '';
+  if (!curto && !(/^\/pages\/responsepage\.aspx$/i.test(u.pathname) && /^[A-Za-z0-9_-]{20,200}$/.test(n))) throw new Aviso('Este link não está completo. No Microsoft Forms, carreguem em «Recolher respostas» e copiem a ligação inteira.');
+  const limpo = 'https://' + u.host + (curto ? u.pathname.replace(/\/$/, '') : '/Pages/ResponsePage.aspx?id=' + n);
+  if ((await supa('?select=id&formulario=eq.' + encodeURIComponent(limpo))).some((e) => e.id !== id)) throw new Aviso('Este formulário já é de outra equipa. Cada equipa tem de criar o seu.');
+  let para = '', estado = 200;
+  try { const r = await fetch(limpo, { redirect: 'manual', signal: AbortSignal.timeout(6000) }); estado = r.status; para = r.headers.get('location') || ''; } catch { /* sem resposta da Microsoft: não impede de guardar */ }
+  if (/login\.(microsoftonline|live|windows)\./.test(para)) throw new Aviso('O formulário está fechado: pede para entrar numa conta. Em «Recolher respostas», escolham «Qualquer pessoa pode responder».');
+  if (estado === 404 || estado === 410) throw new Aviso('A Microsoft não encontra este formulário. Confirmem se copiaram a ligação inteira.');
+  return limpo;
+}
+
 export async function validaFormulario(link, id) {
   const t = String(link || '').trim();
   if (!t) throw new Aviso('Falta o link do formulário.');
+  if (/^https:\/\/forms\.(office\.com|cloud\.microsoft|microsoft\.com)\//i.test(t)) return validaMicrosoft(t, id);
   if (/^https:\/\/forms\.gle\//.test(t)) throw new Aviso('Este é o link curto. No Google Forms, desliga «Encurtar URL» e copia outra vez.');
   if (/^https:\/\/docs\.google\.com\/forms\/.*\/edit/.test(t)) throw new Aviso('Este é o link de editar, que é só teu. Copia o link para responder: no formulário, carrega na corrente 🔗.');
   const m = t.match(/^https:\/\/docs\.google\.com\/forms\/d\/e\/[A-Za-z0-9_-]{20,}\/viewform/);
-  if (!m) throw new Aviso('Este link não é de um formulário Google. Tem de começar por https://docs.google.com/forms/d/e/ e acabar em /viewform.');
+  if (!m) throw new Aviso('Este link não é de um formulário. O do Google começa por https://docs.google.com/forms/d/e/ e acaba em /viewform. O da Microsoft começa por https://forms.office.com/ ou https://forms.cloud.microsoft/.');
   const usado = await supa('?select=id&formulario=eq.' + encodeURIComponent(m[0]));
   if (usado.some((e) => e.id !== id)) throw new Aviso('Este formulário já é de outra equipa. Cada equipa tem de criar o seu.');
   // A prova da porta: se o Google pedir para entrar numa conta, os pais não conseguem abrir.
