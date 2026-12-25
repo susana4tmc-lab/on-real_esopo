@@ -90,7 +90,7 @@
   .loading { padding: 40px; text-align: center; color: var(--cinza); }
   .spinner { width: 32px; height: 32px; border: 3px solid var(--borda); border-top-color: var(--roxo); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 12px; }
   .gestao { display: flex; gap: 8px; }
-  .gestao button, .gestao a:not(.volta) { padding: 9px 16px; border: 1.5px solid rgba(255,255,255,.5); border-radius: 9px; background: transparent; color: white; font: 700 .85rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; text-decoration: none; }
+  .gestao button { padding: 9px 16px; border: 1.5px solid rgba(255,255,255,.5); border-radius: 9px; background: transparent; color: white; font: 700 .85rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
   .gestao button[aria-current="true"] { background: white; color: var(--roxo); }
   [hidden] { display: none !important; }
   .nova { background: white; border: 1px solid var(--borda); border-radius: 12px; padding: 16px; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
@@ -127,6 +127,16 @@
   .volta { color: white; font-weight: 700; padding: 8px 14px; border-radius: 8px; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
   .volta:hover, .volta:focus-visible { background: rgba(255,255,255,.15); }
   @media (max-width: 640px) { header { flex-direction: column; align-items: flex-start; gap: 10px; } .gestao { flex-wrap: wrap; } .volta { flex-basis: 100%; padding: 4px 0; } }
+  #do-cx { scroll-margin-top: 90px; }
+  #do-larga { border: 2px dashed var(--borda); border-radius: 12px; padding: 18px; } #do-larga.sobre { border-color: var(--roxo); background: #f1edf7; } #do-larga span { color: var(--cinza); margin-left: 6px; }
+  .do-l { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) 210px 175px auto; gap: 0 12px; align-items: end; border-bottom: 1px solid var(--borda); padding: 8px 0; } .do-l > b { align-self: center; overflow-wrap: anywhere; font-size: .9rem; } .do-l button { margin-bottom: 8px; }
+  .cxg .do-nota { font-size: .85rem; color: var(--cinza); } #do-ok { color: var(--verde); font-weight: 700; }
+  .do-gr { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-bottom: 20px; } .do-t { color: var(--roxo); font-size: 1.1rem; margin: 0 0 10px; }
+  .do-c { background: white; border: 1px solid var(--borda); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; } .do-c h3 { font-size: 1rem; } .do-c small { color: var(--cinza); overflow-wrap: anywhere; }
+  .do-f { display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; } .do-f a { flex: none; min-width: 118px; text-align: center; background: var(--roxo); color: white; border-radius: 8px; padding: 8px 12px; font-weight: 700; font-size: .88rem; text-decoration: none; } .do-f small { flex-basis: 100%; } .do-c button.pt { border: 1.5px solid var(--borda); border-radius: 8px; color: var(--cinza); padding: 6px 8px; } .do-c button.pt.sim { background: var(--verde-c); color: var(--verde); border-color: transparent; } .do-c button.x { margin-left: auto; }
+  .do-c button { border: 0; background: none; color: var(--roxo); font: 700 .85rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; padding: 6px; } .do-c button.x { color: var(--vermelho); flex: none; } .do-c .nv { align-self: flex-start; padding-left: 0; margin-top: auto; } .do-c details { font-size: .88rem; } .do-c summary { cursor: pointer; color: var(--cinza); } .do-c details .do-f a { background: white; color: var(--roxo); border: 1.5px solid var(--borda); }
+  .gestao button:focus-visible, #p-docs a:focus-visible, #p-docs button:focus-visible { outline: 3px solid #FF7A1F; outline-offset: 2px; }
+  @media (max-width: 900px) { .do-l { grid-template-columns: 1fr; } .do-gr { grid-template-columns: 1fr; } }
   @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
@@ -135,7 +145,7 @@
 <div class="dash" id="dashboard">
   <header>
     <div><h1 id="d-tit">ON-RE@L · Gestão do projeto</h1><p id="d-sub">Dados de todas as ferramentas e equipas do projeto</p></div>
-    <nav class="gestao" aria-label="Gestão do projeto"><a class="volta" href="https://portal-on-real.vercel.app/">← Voltar ao portal</a><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button><button type="button" id="g-form">🎓 Formações</button><button type="button" id="g-rel">📄 Relatório</button><a id="g-docs" href="https://portal-on-real.vercel.app/#documentos">📁 Documentos</a></nav>
+    <nav class="gestao" aria-label="Gestão do projeto"><a class="volta" href="https://portal-on-real.vercel.app/">← Voltar ao portal</a><button type="button" id="g-dash" aria-current="true">📊 Dashboard</button><button type="button" id="g-equipas">👥 Equipas</button><button type="button" id="g-form">🎓 Formações</button><button type="button" id="g-rel">📄 Relatório</button><button type="button" id="g-docs">📁 Documentos</button></nav>
   </header>
 
   <main id="p-dash">
@@ -345,6 +355,16 @@
       <label>Introdução<textarea id="re-intro" rows="9" maxlength="8000"></textarea></label><label>Considerações da coordenação (interpretação, dificuldades, próximos passos)<textarea id="re-cons" rows="6" maxlength="8000"></textarea></label>
       <button type="button" class="limpar-btn" id="re-guarda">Guardar os textos</button> <button type="button" class="filtrar-btn" id="re-word">⬇ Descarregar em Word</button> <span id="re-guardado" role="status"></span></div>
     <div class="cxg" id="re-ver"></div>
+  </main>
+  <main id="p-docs" hidden>
+    <div class="cxg" id="do-cx"><h2>Inserir documentos</h2><p>PDF, Word, Excel, PowerPoint ou imagem, até 45 MB. Ficam só para a coordenação, a não ser que escolhas partilhar com as equipas.</p>
+      <div id="do-larga"><button type="button" class="filtrar-btn" id="do-escolhe">📎 Escolher ficheiros</button> <span>ou arrasta-os para aqui. Podes pôr vários de uma vez.</span></div>
+      <p><button type="button" class="limpar-btn" id="do-abre-link">🔗 Inserir um link (notícia, congresso)</button></p>
+      <form id="do-link" hidden><div class="gr"><label>Endereço da página<input name="link" type="url" required maxlength="400" placeholder="https://…"></label><label>Nome<input name="titulo" required maxlength="100"></label><label>Onde fica<select name="categoria"><option value="novidades">Notícias, artigos e congressos</option><option value="dgs">DGS e divulgação</option><option value="outros">Outros documentos</option></select></label><label class="ck"><input type="checkbox" name="partilhado"> Partilhar com as equipas</label></div><button class="filtrar-btn">Guardar o link</button></form>
+      <input type="file" id="do-fich" multiple hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg">
+      <form id="do-form" hidden><div id="do-linhas"></div><p class="do-nota">Se já houver um documento com o mesmo nome e formato, este passa a ser a versão atual. A anterior fica guardada.</p><button class="filtrar-btn" id="do-guarda">Guardar</button> <button type="button" class="limpar-btn" id="do-cancela">Cancelar</button></form>
+      <p id="do-erro" class="eq-erro" role="alert" hidden></p><p id="do-ok" role="status"></p><p class="do-nota">Não ponhas aqui ficheiros com nomes de alunos ou de encarregados de educação.</p></div>
+    <div id="do-lista"></div>
   </main>
   <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p><b>Três passos:</b> 1. o nome do agrupamento; 2. cada escola; 3. as turmas, com o nome que a escola lhes dá. No fim, «Guardar».<br>Nas sessões, escola e turma passam a escolher-se numa lista.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
   <dialog id="cred" aria-labelledby="cred-t"><h2 id="cred-t"></h2><p>Copia agora esta mensagem e envia-a à equipa. <b>A palavra-passe só aparece esta vez.</b> Se se perder, crias outra.</p><pre id="cred-msg"></pre><button type="button" class="filtrar-btn" id="cred-copia">📋 Copiar a mensagem</button> <button type="button" class="limpar-btn" id="cred-fecha">Fechar</button></dialog>
@@ -583,10 +603,11 @@ function exportarInteresse() {
 
 // ── Equipas do projeto ──
 const $e = id => document.getElementById(id);
-const PAGINAS = { 'g-dash': 'p-dash', 'g-equipas': 'p-equipas', 'g-form': 'p-form', 'g-rel': 'p-rel' };
+const PAGINAS = { 'g-dash': 'p-dash', 'g-equipas': 'p-equipas', 'g-form': 'p-form', 'g-rel': 'p-rel', 'g-docs': 'p-docs' };
 Object.keys(PAGINAS).forEach(b => $e(b).onclick = () => {
   Object.entries(PAGINAS).forEach(([k, p]) => { $e(p).hidden = k !== b; $e(k).setAttribute('aria-current', k === b); });
   if (b === 'g-rel') enchAnos();
+  if (b === 'g-docs') carregaDocs();
 });
 async function pedirEquipas(corpo) {
   const r = await fetch('/api/equipas', corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ONREAL': '1' }, body: JSON.stringify(corpo) } : {});
@@ -1585,6 +1606,7 @@ function exportar(nome) {
 </script>
 <script src="/estatistica.js"></script>
 <script src="/relatorio.js"></script>
+<script src="/documentos.js"></script>
 <script>
 // A coordenação vê tudo. Uma equipa vê só os dados das suas escolas: a separação é feita no servidor (api/dados.js).
 (async () => {
@@ -1594,7 +1616,7 @@ function exportar(nome) {
   if (!eu.equipa) return carregarTodos().then(carregarEquipas).then(carregarProjeto);
   equipas = [eu.equipa]; ehEquipa = true;
   $e('d-tit').textContent = 'ON-RE@L · ' + eu.equipa.nome; $e('d-sub').textContent = 'Dados das sessões nas escolas desta equipa'; document.title = 'ON-RE@L · Dados da equipa';
-  $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-dash').hidden = $e('g-form').hidden = $e('g-rel').hidden = $e('g-docs').hidden = true; ['p-equipas', 'p-form', 'p-rel'].forEach(i => $e(i).remove());
+  $e('d-equipa').hidden = $e('g-equipas').hidden = $e('g-dash').hidden = $e('g-form').hidden = $e('g-rel').hidden = $e('g-docs').hidden = true; ['p-equipas', 'p-form', 'p-rel', 'p-docs'].forEach(i => $e(i).remove());
   $e('i-equipa').innerHTML = '<option value="' + esc(eu.equipa.id) + '" selected></option>'; // o nome da equipa vai nos ficheiros Excel
   await carregarTodos(); aplicarEquipa();
 })();
