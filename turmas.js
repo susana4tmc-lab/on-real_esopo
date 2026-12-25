@@ -146,7 +146,7 @@
         desenha();
       };
       junta.onclick = caixa.junta;
-      const atalho = el('details', 'tg-atalho'), l3 = el('label', '', 'Escolham o ano e toquem nas turmas'); l3.htmlFor = id + 'a';
+      const atalho = Object.assign(el('details', 'tg-atalho'), { open: true }), l3 = el('label', '', 'Escolham o ano e toquem nas turmas'); l3.htmlFor = id + 'a';
       atalho.append(el('summary', '', 'Ou escolher por ano: A, B, C, T1, CT1…'), l3);
       ano = el('select', 'tg-ano'); ano.id = id + 'a';
       ano.add(new Option('Ano…', ''));
