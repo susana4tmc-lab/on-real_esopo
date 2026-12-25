@@ -448,7 +448,6 @@
       <label>Turma <input type="text" id="s1-turma" placeholder="ex. 1.ºA"></label>
       <label>Data <input type="date" id="s1-data"></label>
       <label>N.º alunos presentes <input type="number" id="s1-nalunos" min="0" max="40" placeholder="ex. 24"></label>
-      <label>Facilitadora <input type="text" id="s1-facilitadora" placeholder="Nome"></label>
     </div>
   </div>
   
@@ -674,7 +673,6 @@
       <label>Turma <input type="text" id="s2-turma" placeholder="ex. 1.ºA"></label>
       <label>Data <input type="date" id="s2-data"></label>
       <label>N.º alunos presentes <input type="number" id="s2-nalunos" min="0" max="40" placeholder="ex. 24"></label>
-      <label>Facilitadora <input type="text" id="s2-facilitadora" placeholder="Nome"></label>
     </div>
   </div>
   
@@ -950,7 +948,6 @@ function dadosSessao(sess) {
   const turma = document.getElementById(prefix + 'turma').value || '—';
   const data  = document.getElementById(prefix + 'data').value || '—';
   const nalunos = document.getElementById(prefix + 'nalunos').value || '—';
-  const facil = document.getElementById(prefix + 'facilitadora').value || '—';
 
   const isSess1 = sess === 's1';
   const tituloSessao = isSess1
@@ -964,7 +961,7 @@ function dadosSessao(sess) {
     turma,
     data_sessao: data,
     n_alunos: parseInt(nalunos) || 0,
-    facilitadora: facil,
+    facilitadora: '—', // o nome de quem facilita deixou de se pedir
     s1_vermelho: parseInt(document.getElementById(sess+'-s1-v')?.textContent)||0,
     s1_amarelo:  parseInt(document.getElementById(sess+'-s1-a')?.textContent)||0,
     s1_verde:    parseInt(document.getElementById(sess+'-s1-g')?.textContent)||0,
@@ -993,7 +990,7 @@ function dadosSessao(sess) {
     notas: document.getElementById(sess+'-obs')?.value||'',  };
 
   // Normalizar campos de identificação
-  ['agrupamento','escola','turma','facilitadora'].forEach(k => {
+  ['agrupamento','escola','turma'].forEach(k => {
     if(payload[k]) payload[k] = payload[k].toUpperCase().trim();
   });
   payload.turma = payload.turma.replace(/[\s.ºª°]/g, ''); // «1.º A» e «1A» são a mesma turma
@@ -1054,7 +1051,7 @@ function limpar(sess) {
   const prefix = sess + '-';
 
   // Campos de texto
-  ['agrupamento','escola','turma','facilitadora','nalunos','data',
+  ['agrupamento','escola','turma','nalunos','data',
    's1-verb','s2-verb','s3-verb','s4-verb','obs'].forEach(id => {
     const el = document.getElementById(prefix + id);
     if (el) el.value = '';
@@ -1108,7 +1105,6 @@ function mostrarResumo(sess, payload) {
       <div><span style="color:#546E7A;font-weight:600;">Turma</span><br>${payload.turma}</div>
       <div><span style="color:#546E7A;font-weight:600;">Data</span><br>${payload.data_sessao}</div>
       <div><span style="color:#546E7A;font-weight:600;">N.º alunos</span><br>${payload.n_alunos}</div>
-      <div><span style="color:#546E7A;font-weight:600;">Facilitadora</span><br>${payload.facilitadora}</div>
     </div>
     <hr style="border:none;border-top:1px solid #dce0e8;margin-bottom:14px;">
   `;
