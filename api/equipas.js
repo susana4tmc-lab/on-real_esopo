@@ -6,11 +6,13 @@ const mostra = ({ senha, ...e }) => ({ ...e, tem_senha: !!senha });
 export default function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   return responde(res, async () => {
-    if (!(await quemPede(req.headers.authorization))?.coordenacao) return res.status(403).json({ erro: 'Só para a coordenação.' });
+    const quem = await quemPede(req.headers.authorization);
+    if (!quem?.coordenacao) return res.status(403).json({ erro: 'Só para a coordenação.' });
     if (req.method === 'GET') return res.status(200).json((await supa('?select=*&order=criado_em.asc')).map(mostra));
     // O cabeçalho próprio impede que outro site faça pedidos com o login guardado no navegador.
     if (req.method !== 'POST' || req.headers['x-onreal'] !== '1') return res.status(405).json({ erro: 'Pedido não permitido' });
     const { acao, id, ...d } = req.body || {};
+    if (['criar', 'senha', 'ativa', 'apagar'].includes(acao) && !quem.acessos) return res.status(403).json({ erro: 'Só quem gere os acessos pode fazer isto.' });
 
     if (acao === 'criar') {
       const nome = String(d.nome || '').replace(/\s+/g, ' ').trim().slice(0, 80), novo = paraId(nome);

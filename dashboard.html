@@ -370,10 +370,10 @@
     </div>
   </main>
   <main id="p-equipas" hidden>
-    <section class="eq" id="co"><h2>🔐 A nossa equipa: quem entra</h2>
-      <p class="co-p">Cada colega deve ter o seu login. Se alguém sair, suspendes só o dela, sem mudar o dos outros.</p>
+    <section class="eq" id="co" hidden><h2>🔐 A nossa equipa: quem entra</h2>
+      <p class="co-p">Cada colega deve ter o seu login. Se alguém sair, suspendes só o dela, sem mudar o dos outros.<br>Esta zona só aparece a quem gere os acessos: convém serem duas pessoas, não mais.</p>
       <div id="co-lista"><p class="co-p">A carregar...</p></div>
-      <form class="nova co-n" id="co-f" hidden><label>Nome<input id="co-nome" maxlength="80" placeholder="ex.: Maria Silva" autocomplete="off" required></label><label>Login<input id="co-id" maxlength="40" placeholder="ex.: maria.silva" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><label>Entra em<select id="co-g"><option value="">Só no Portal</option><option value="1">Portal e Gestão do projeto</option></select></label><button class="filtrar-btn">+ Criar login</button></form>
+      <form class="nova co-n" id="co-f" hidden><label>Nome<input id="co-nome" maxlength="80" placeholder="ex.: Maria Silva" autocomplete="off" required></label><label>Login<input id="co-id" maxlength="40" placeholder="ex.: maria.silva" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><label>Entra em<select id="co-g"><option value="portal">Só no Portal</option><option value="gestao">Portal e Gestão do projeto</option><option value="acessos">Tudo, e gere os acessos</option></select></label><button class="filtrar-btn">+ Criar login</button></form>
       <p id="co-erro" class="eq-erro" role="alert" hidden></p>
       <div id="co-ant"></div></section>
     <h2 class="co-h">Equipas de fora e escolas</h2>
@@ -665,7 +665,7 @@ Object.keys(PAGINAS).forEach(b => $e(b).onclick = () => {
   if (b !== 'g-ajuda') $e('vd').pause();
   if (b === 'g-rel') enchAnos();
   if (b === 'g-docs') carregaDocs();
-  if (b === 'g-equipas') carregarCo();
+  if (b === 'g-equipas' && meusAcessos) carregarCo();
 });
 document.querySelectorAll('.vd-c button').forEach(b => b.onclick = () => { const v = $e('vd'), vai = () => { v.currentTime = +b.dataset.t; v.play().catch(() => {}); }; if (v.readyState) vai(); else { v.addEventListener('loadedmetadata', vai, { once: true }); v.load(); } });
 async function pedirEquipas(corpo) {
@@ -704,7 +704,7 @@ function renderEquipas() {
       <li>${ag ? '🏫 ' + ag : '⚠️ Ainda sem agrupamentos'}</li>
       ${eu || !('origem' in e) ? '' : `<li><label>🧭 Conheceu o projeto por: <select data-origem><option value="" disabled${e.origem ? '' : ' selected'}>Responde ao entrar no Portal</option>${Object.entries(ORIGENS).map(([k, t]) => `<option value="${k}"${e.origem === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></li>`}
       <li>👨‍👩‍👧 Registos de interesse dos pais: <b>${n}</b></li></ul>
-      ${eu ? '<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="formulario">✏️ Formulário dos pais</button></div>' : `<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="senha">🔑 Nova palavra-passe</button><button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>${e.ativa ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
+      ${eu ? '<div class="ac"><button data-a="editar">✏️ Escolas</button><button data-a="formulario">✏️ Formulário dos pais</button></div>' : `<div class="ac"><button data-a="editar">✏️ Escolas</button>${meusAcessos ? '<button data-a="senha">🔑 Nova palavra-passe</button>' : ''}${!meusAcessos ? '' : `<button data-a="ativa">${e.ativa ? '⏸ Suspender acesso' : '▶ Reativar acesso'}</button>`}${e.ativa || !meusAcessos ? '' : '<button class="perigo" data-a="apagar">🗑 Apagar</button>'}</div>`}</section>`;
   }).join('');
 }
 function mostrarCredenciais(e, senha) {
@@ -744,6 +744,8 @@ $e('cred-fecha').onclick = () => { $e('cred').close(); };
 $e('cred').addEventListener('close', () => { $e('cred-msg').textContent = ''; if (coEu) location.reload(); });
 
 // ── Logins da nossa equipa ──
+const NIVEIS = { portal: 'Só no Portal', gestao: 'Portal e Gestão do projeto', acessos: 'Tudo, e gere os acessos' };
+let meusAcessos = false; // só quem gere os acessos vê a zona dos logins
 let coEu = false; // mudou a palavra-passe com que está a trabalhar: ao fechar, o navegador pede a nova
 async function pedirCo(corpo) {
   const r = await fetch('/api/coordenacao', corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ONREAL': '1' }, body: JSON.stringify(corpo) } : {});
@@ -753,37 +755,44 @@ const erroCo = m => { $e('co-erro').textContent = m || ''; $e('co-erro').hidden 
 let coD;
 async function carregarCo() {
   try { coD = await pedirCo(); } catch (x) { $e('co-lista').innerHTML = ''; return erroCo(x.message); }
-  const lin = (p, b) => `<div class="co-l${p.ativa ? '' : ' fora'}" data-id="${esc(p.id)}"><div><b>${esc(p.nome)}</b>${p.id === coD.eu ? ' <span class="badge badge-verd">És tu</span>' : ''}${p.ativa ? '' : ' <span class="badge badge-verm">Já não entra</span>'}<small>Login: ${esc(p.id)} · ${p.gestao ? 'Portal e Gestão do projeto' : 'Só o Portal'}</small></div><div class="ac">${b}</div></div>`;
+  const lin = (p, b) => `<div class="co-l${p.ativa ? '' : ' fora'}" data-id="${esc(p.id)}"><div><b>${esc(p.nome)}</b>${p.id === coD.eu ? ' <span class="badge badge-verd">És tu</span>' : ''}${p.ativa ? '' : ' <span class="badge badge-verm">Já não entra</span>'}<small>Login: ${esc(p.id)} · ${NIVEIS[p.nivel]}</small></div><div class="ac">${b}</div></div>`;
   const S = '<button data-c="senha">🔑 Nova palavra-passe</button>';
-  $e('co-lista').innerHTML = coD.principais.map(u => lin({ id: u, nome: 'Login principal', ativa: true, gestao: true }, S)).join('')
-    + [...coD.pessoas].sort((a, b) => b.ativa - a.ativa).map(p => lin(p, !p.ativa ? '<button data-c="ativa">▶ Voltar a deixar entrar</button>' : S + (p.id === coD.eu ? '' : `<button data-c="gestao">${p.gestao ? 'Passar a só Portal' : 'Dar acesso à Gestão'}</button><button class="perigo" data-c="ativa">⏸ Suspender</button>`))).join('');
+  $e('co-lista').innerHTML = coD.principais.map(u => lin({ id: u, nome: 'Login principal', ativa: true, nivel: 'acessos' }, S)).join('')
+    + [...coD.pessoas].sort((a, b) => b.ativa - a.ativa).map(p => lin(p, !p.ativa ? '<button data-c="ativa">▶ Voltar a deixar entrar</button>' : S + (p.id === coD.eu ? '' : `<select data-nivel aria-label="Onde entra ${esc(p.nome)}">${Object.entries(NIVEIS).map(([k, t]) => `<option value="${k}"${k === p.nivel ? ' selected' : ''}>${t}</option>`).join('')}</select><button class="perigo" data-c="ativa">⏸ Suspender</button>`))).join('');
   $e('co-f').hidden = false;
   $e('co-ant').innerHTML = coD.antigos ? '<div class="co-l"><div><b>Logins antigos do Portal</b><small>São os que já existiam, comuns à equipa. Ainda entram no Portal. Quando cada colega tiver o seu, desliga-os.</small></div><div class="ac"><button class="perigo" data-c="antigos">Desligar os antigos</button></div></div>'
     : '<div class="co-l fora"><div><b>Logins antigos do Portal</b> <span class="badge badge-verm">Desligados</span><small>Só entra quem está nesta lista.</small></div><div class="ac"><button data-c="antigos">Voltar a ligar</button></div></div>';
 }
 function mostrarCo(p, senha) {
   $e('cred-t').textContent = 'Acesso de ' + p.nome; $e('cred-a').textContent = 'à pessoa';
-  $e('cred-msg').textContent = `Acesso ao ON-RE@L\n\nPortal: https://portal-on-real.vercel.app/${p.gestao ? '\nGestão do projeto: https://on-real-esopo.vercel.app/dashboard.html' : ''}\nLogin: ${p.id}\nPalavra-passe: ${senha}\n\nEste acesso é só teu: não o partilhes.`;
+  $e('cred-msg').textContent = `Acesso ao ON-RE@L\n\nPortal: https://portal-on-real.vercel.app/${p.nivel !== 'portal' ? '\nGestão do projeto: https://on-real-esopo.vercel.app/dashboard.html' : ''}\nLogin: ${p.id}\nPalavra-passe: ${senha}\n\nEste acesso é só teu: não o partilhes.`;
   $e('cred').showModal();
 }
 $e('co-nome').oninput = () => { if (!$e('co-id').dataset.meu) $e('co-id').value = (t => [t[0], t.length > 1 && t.at(-1)].filter(Boolean).join('.'))($e('co-nome').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().split(/ +/)); };
 $e('co-id').oninput = ev => { ev.target.dataset.meu = ev.target.value ? 1 : ''; };
 $e('co-f').onsubmit = async ev => {
   ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; erroCo();
-  try { const d = await pedirCo({ acao: 'criar', nome: $e('co-nome').value, id: $e('co-id').value, gestao: !!$e('co-g').value }); ev.target.reset(); $e('co-id').dataset.meu = ''; mostrarCo(d.pessoa, d.senha); await carregarCo(); }
+  try { const d = await pedirCo({ acao: 'criar', nome: $e('co-nome').value, id: $e('co-id').value, nivel: $e('co-g').value }); ev.target.reset(); $e('co-id').dataset.meu = ''; mostrarCo(d.pessoa, d.senha); await carregarCo(); }
   catch (x) { erroCo(x.message); } finally { b.disabled = false; }
+};
+$e('co').onchange = async ev => {
+  const s = ev.target.closest('select[data-nivel]'); if (!s) return;
+  const id = s.closest('.co-l').dataset.id, p = coD.pessoas.find(x => x.id === id), n = coD.principais.length + coD.pessoas.filter(x => x.ativa && x.nivel === 'acessos').length;
+  const t = { portal: `${p.nome} passa a entrar só no Portal. Deixa de ver os dados.`, gestao: `${p.nome} passa a entrar na Gestão do projeto e a ver os dados de todas as equipas. Não mexe nos logins.`, acessos: `${p.nome} passa a poder criar, mudar e suspender logins, como tu.` + (n >= 2 ? ` Já há ${n} pessoas com este poder.` : '') }[s.value];
+  if (!confirm(t)) { s.value = p.nivel; return; }
+  s.disabled = true; erroCo();
+  try { await pedirCo({ acao: 'nivel', id, nivel: s.value }); await carregarCo(); } catch (x) { erroCo(x.message); s.value = p.nivel; s.disabled = false; }
 };
 $e('co').onclick = async ev => {
   const b = ev.target.closest('button[data-c]'); if (!b) return;
-  const a = b.dataset.c, id = b.closest('.co-l').dataset.id, p = coD.pessoas.find(x => x.id === id) || { id, nome: 'Login principal', ativa: true, gestao: true }, eu = id === coD.eu;
+  const a = b.dataset.c, id = b.closest('.co-l').dataset.id, p = coD.pessoas.find(x => x.id === id) || { id, nome: 'Login principal', ativa: true, nivel: 'acessos' }, eu = id === coD.eu;
   const t = a === 'senha' ? `Criar uma palavra-passe nova para ${p.nome}? A antiga deixa de funcionar.` + (eu ? ' É a que estás a usar: guarda bem a nova, porque só aparece uma vez.' : '')
     : a === 'antigos' ? (coD.antigos ? 'Desligar os logins antigos? Quem ainda os usa deixa de entrar no Portal, dentro de cerca de um minuto.' : 'Voltar a deixar entrar com os logins antigos?')
-    : a === 'gestao' ? (p.gestao ? `${p.nome} deixa de entrar na Gestão do projeto. Continua a entrar no Portal.` : `Dar a ${p.nome} acesso à Gestão do projeto? Passa a ver os dados de todas as equipas e a poder mudar logins.`)
     : p.ativa ? `Suspender ${p.nome}? Deixa de entrar, dentro de cerca de um minuto.` : '';
   if (t && !confirm(t)) return;
   b.disabled = true; erroCo();
   try {
-    const d = await pedirCo({ acao: a, id, ativa: a === 'antigos' ? !coD.antigos : !p.ativa, gestao: !p.gestao });
+    const d = await pedirCo({ acao: a, id, ativa: a === 'antigos' ? !coD.antigos : !p.ativa });
     if (d.senha) { coEu = eu; mostrarCo(d.pessoa, d.senha); }
     if (!coEu) await carregarCo();
   } catch (x) { erroCo(x.message); b.disabled = false; }
@@ -1777,6 +1786,7 @@ function exportar(nome) {
   let eu = {};
   try { const r = await fetch('/api/dados?tabela=eu', { credentials: 'same-origin' }); if (!r.ok) throw 0; eu = await r.json(); }
   catch (e) { $e('d-equipa').hidden = $e('g-menu').hidden = true; $e('corpo').classList.remove('espera'); $e('alunos-total').textContent = 'Não foi possível confirmar o login. Atualiza a página.'; return; }
+  meusAcessos = !!eu.acessos; $e('co').hidden = $e('nova').hidden = !meusAcessos;
   if (!eu.equipa) $e('g-docs').click(); // a coordenação começa pelos documentos
   $e('corpo').classList.remove('espera');
   if (!eu.equipa) return carregarTodos().then(carregarEquipas).then(carregarProjeto);

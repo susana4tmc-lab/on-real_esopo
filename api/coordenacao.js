@@ -1,17 +1,22 @@
-// Logins da nossa equipa: criar, mudar a palavra-passe, suspender. Só para a coordenação (ver middleware.js).
+// Logins da nossa equipa: criar, mudar a palavra-passe, suspender. Só para quem gere os acessos.
 import { quemPede, rest, procura, pessoa, principais, cifra, novaSenha, responde, Aviso, LOGIN, ANTIGOS } from './_equipas.js';
 
-const mostra = ({ id, nome, gestao, ativa }) => ({ id, nome, gestao, ativa });
+// Três níveis: só o Portal; Portal e Gestão do projeto; e, além disso, gerir os acessos.
+const mostra = ({ id, nome, gestao, acessos, ativa }) => ({ id, nome, ativa, nivel: !gestao ? 'portal' : acessos ? 'acessos' : 'gestao' });
+const nivel = (n, tem) => {
+  if (!['portal', 'gestao', 'acessos'].includes(n)) throw new Aviso('Escolhe onde a pessoa entra.');
+  return { gestao: n !== 'portal', ...((tem || n === 'acessos') && { acessos: n === 'acessos' }) };
+};
 
 export default function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   return responde(res, async () => {
     const quem = await quemPede(req.headers.authorization);
-    if (!quem?.coordenacao) return res.status(403).json({ erro: 'Só para a coordenação.' });
+    if (!quem?.coordenacao || !quem.acessos) return res.status(403).json({ erro: 'Só para quem gere os acessos.' });
     const eu = quem.id.toLowerCase();
     try {
       if (req.method === 'GET') {
-        const L = await rest('coordenacao?select=id,nome,gestao,ativa&order=criado_em.asc'), a = L.find((x) => x.id === ANTIGOS);
+        const L = await rest('coordenacao?select=*&order=criado_em.asc'), a = L.find((x) => x.id === ANTIGOS);
         return res.status(200).json({ eu, antigos: !a || a.ativa, pessoas: L.filter((x) => x.id !== ANTIGOS).map(mostra),
           principais: [...new Set(principais().map(([u]) => u.toLowerCase()))].filter((u) => !L.some((x) => x.id === u)) });
       }
@@ -35,21 +40,22 @@ export default function handler(req, res) {
         if (await procura(id)) throw new Aviso('O login «' + id + '» é de uma equipa. Escolhe outro.');
         if (principais().some(([u]) => u.toLowerCase() === id)) throw new Aviso('O login «' + id + '» é o principal. Escolhe outro.');
         const senha = novaSenha();
-        return res.status(200).json({ pessoa: mostra(await cria({ id, nome, senha: cifra(senha), gestao: d.gestao === true, ativa: true })), senha });
+        return res.status(200).json({ pessoa: mostra(await cria({ id, nome, senha: cifra(senha), ...nivel(d.nivel), ativa: true })), senha });
       }
       const p = id !== ANTIGOS && await pessoa(id);
       if (acao === 'senha') {
         const senha = novaSenha();
         if (p) return res.status(200).json({ pessoa: mostra(await muda(id, { senha: cifra(senha) })), senha });
         if (!LOGIN.test(id) || !principais().some(([u]) => u.toLowerCase() === id)) throw new Aviso('Login não encontrado.');
-        return res.status(200).json({ pessoa: mostra(await cria({ id, nome: 'Login principal', senha: cifra(senha), gestao: true, ativa: true })), senha });
+        return res.status(200).json({ pessoa: mostra(await cria({ id, nome: 'Login principal', senha: cifra(senha), ...nivel('acessos'), ativa: true })), senha });
       }
       if (!p) throw new Aviso('Login não encontrado.');
       if (id === eu) throw new Aviso('Este é o login com que entraste. Para o mudares, entra com outro.');
       if (acao === 'ativa') return res.status(200).json({ pessoa: mostra(await muda(id, { ativa: d.ativa === true })) });
-      if (acao === 'gestao') return res.status(200).json({ pessoa: mostra(await muda(id, { gestao: d.gestao === true })) });
+      if (acao === 'nivel') return res.status(200).json({ pessoa: mostra(await muda(id, nivel(d.nivel, 'acessos' in p))) });
       throw new Aviso('Ação desconhecida.');
     } catch (e) {
+      if (e.status === 400) throw new Aviso('Falta acrescentar a coluna «acessos» no Supabase.');
       if (e.status === 404) throw new Aviso('Falta criar a tabela dos logins no Supabase.');
       throw e;
     }
