@@ -162,6 +162,7 @@
     <button type="button" id="g-equipas"><span aria-hidden="true">👥</span>Equipas</button>
     <button type="button" id="g-form"><span aria-hidden="true">🎓</span>Formações</button>
     <button type="button" id="g-rel"><span aria-hidden="true">📄</span>Relatório</button>
+    <button type="button" id="g-proto"><span aria-hidden="true">🧪</span>Protótipos</button>
     <button type="button" id="g-ajuda"><span aria-hidden="true">🎬</span>Ver como se faz</button>
   </nav>
   <div class="dir">
@@ -383,6 +384,13 @@
       <label>Introdução<textarea id="re-intro" rows="9" maxlength="8000"></textarea></label><label>Considerações da coordenação (interpretação, dificuldades, próximos passos)<textarea id="re-cons" rows="6" maxlength="8000"></textarea></label>
       <button type="button" class="limpar-btn" id="re-guarda">Guardar os textos</button> <button type="button" class="filtrar-btn" id="re-word">⬇ Descarregar em Word</button> <span id="re-guardado" role="status"></span></div>
     <div class="cxg" id="re-ver"></div>
+  </main>
+  <main id="p-proto" hidden>
+    <div class="cxg"><h2>ON-RE@L Chat <span style="background:#ffc23d;color:#2b1c00;font-size:.8rem;border-radius:10px;padding:2px 10px;vertical-align:middle">Protótipo</span></h2><p>Um jogo em forma de chat de turma, para reconhecer a pressão e saber responder. Está em construção: não guarda respostas e ainda não se usa com alunos.</p>
+      <p><a href="https://portal-on-real.vercel.app/prototipo/jogo.html" target="_blank" rel="noopener"><b>Jogar</b></a>: a conversa «Esquadrão 7.º Z».</p>
+      <p><a href="https://portal-on-real.vercel.app/prototipo/resultados.html" target="_blank" rel="noopener"><b>Resultados da turma</b></a>: o ecrã para discutir na aula, com números inventados.</p>
+      <p><a href="https://portal-on-real.vercel.app/prototipo/caderno.html" target="_blank" rel="noopener"><b>Caderno de construção</b></a>: como o jogo está feito, as decisões, as razões e o que falta decidir.</p>
+      <p class="do-nota">Se pedir um login, é o do Portal, da equipa de Loures. As outras equipas não conseguem abrir estas páginas.</p></div>
   </main>
   <main id="p-ajuda" hidden>
     <div class="cxg"><h2>Ver como se faz</h2><p>O que a coordenação faz aqui, em 2 minutos. Tem legendas e música de fundo: também se vê bem sem som. Os dados do vídeo são inventados.</p>
@@ -639,7 +647,7 @@ function exportarInteresse() {
 
 // ── Equipas do projeto ──
 const $e = id => document.getElementById(id);
-const PAGINAS = { 'g-dash': 'p-dash', 'g-equipas': 'p-equipas', 'g-form': 'p-form', 'g-rel': 'p-rel', 'g-docs': 'p-docs', 'g-ajuda': 'p-ajuda' };
+const PAGINAS = { 'g-dash': 'p-dash', 'g-equipas': 'p-equipas', 'g-form': 'p-form', 'g-rel': 'p-rel', 'g-docs': 'p-docs', 'g-ajuda': 'p-ajuda', 'g-proto': 'p-proto' };
 Object.keys(PAGINAS).forEach(b => $e(b).onclick = () => {
   Object.entries(PAGINAS).forEach(([k, p]) => { $e(p).hidden = k !== b; $e(k).setAttribute('aria-current', k === b); });
   if (b !== 'g-ajuda') $e('vd').pause();
@@ -1714,7 +1722,7 @@ function exportar(nome) {
   if (!eu.equipa) return carregarTodos().then(carregarEquipas).then(carregarProjeto);
   equipas = [eu.equipa]; ehEquipa = true;
   $e('d-tit').textContent = 'ON-RE@L · ' + eu.equipa.nome; $e('d-sub').textContent = 'Dados das sessões nas escolas desta equipa'; document.title = 'ON-RE@L · Dados da equipa';
-  $e('d-equipa').hidden = $e('g-menu').hidden = true; ['p-equipas', 'p-form', 'p-rel', 'p-docs', 'p-ajuda'].forEach(i => $e(i).remove());
+  $e('d-equipa').hidden = $e('g-menu').hidden = true; ['p-equipas', 'p-form', 'p-rel', 'p-docs', 'p-ajuda', 'p-proto'].forEach(i => $e(i).remove());
   $e('i-equipa').innerHTML = '<option value="' + esc(eu.equipa.id) + '" selected></option>'; // o nome da equipa vai nos ficheiros Excel
   await carregarTodos(); aplicarEquipa();
 })();
