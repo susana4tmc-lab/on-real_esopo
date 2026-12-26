@@ -85,6 +85,46 @@
     };
   };
 
+  // Cabeçalho obrigatório: sem agrupamento, escola, turma, data, n.º de presentes e intervenções anteriores, as zonas indicadas não abrem.
+  // o: { campos: [agrupamento, escola, turma], data, n, anterior, zonas: 'seletor' }
+  window.ONREAL_cabecalho = (o) => {
+    const el = (id) => document.getElementById(id), hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+    if (!el('onr-cab-css')) { const s = document.createElement('style'); s.id = 'onr-cab-css'; s.textContent = '.onr-fechado{opacity:.45;filter:grayscale(.5);cursor:not-allowed}.onr-falta{outline:3px solid #c62828!important;outline-offset:1px}.onr-cab{flex-basis:100%;grid-column:1/-1;margin:12px 0;padding:11px 14px;border-radius:12px;font-size:15px;font-weight:700;line-height:1.4;text-align:left;background:#fff7e0;color:#5f4300;border:1.5px solid #e0b23c}.onr-cab.err{background:#fdecea;color:#8d1c13;border-color:#c62828}.onr-cab[hidden]{display:none}'; document.head.append(s); }
+    const nota = document.createElement('div'); nota.className = 'onr-cab'; nota.setAttribute('role', 'status');
+    const cx = el(o.data).closest('.turma-identify-box, .id-card, .card'); cx.append(nota);
+    const visivel = (id) => [el(id + '-lista'), el(id)].find((x) => x && x.style.display !== 'none') || el(id);
+    let avisou = false;
+    const faltam = () => {
+      const [a, e, t] = o.campos, T = normT(el(t).value), ee = T === 'EE', d = el(o.data).value, L = [];
+      if (el(a).options.length > 1 && !el(a).value) L.push(['o agrupamento', visivel(a)]);
+      if (!ee && !el(e).value.trim()) L.push(['a escola', visivel(e)]);
+      if (!T) L.push(['a turma', visivel(t)]);
+      if (!d) L.push(['a data', el(o.data)]); else if (d > hoje()) L.push(['a data (não pode ser futura)', el(o.data)]);
+      if (!(parseInt(el(o.n).value, 10) > 0)) L.push([ee ? 'o n.º de encarregados de educação' : 'o n.º de alunos presentes', el(o.n)]);
+      if (o.anterior && o.anterior.valor() === null) L.push(['se há intervenções anteriores', null]);
+      return L;
+    };
+    const ver = () => {
+      const L = faltam(), n = L.map((x) => x[0]);
+      if (!L.length) avisou = false;
+      document.querySelectorAll(o.zonas).forEach((z) => z.classList.toggle('onr-fechado', L.length > 0));
+      cx.querySelectorAll('.onr-falta').forEach((x) => { if (!avisou || !L.some((y) => y[1] === x)) x.classList.remove('onr-falta'); });
+      if (avisou) L.forEach((x) => x[1] && x[1].classList.add('onr-falta'));
+      const txt = L.length ? 'Para avançar, preencha: ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' : '') + n[n.length - 1] + '.' : '';
+      if (nota.textContent !== txt) nota.textContent = txt;
+      nota.hidden = !L.length; nota.classList.toggle('err', avisou);
+      return L;
+    };
+    document.addEventListener('click', (ev) => {
+      if (!ev.target.closest || !ev.target.closest(o.zonas) || !faltam().length) return;
+      ev.preventDefault(); ev.stopImmediatePropagation(); avisou = true;
+      const L = ver(); if (L.length === 1 && !L[0][1]) o.anterior.falta(); else { cx.scrollIntoView({ block: 'center' }); const p = L.find((x) => x[1]); if (p) p[1].focus({ preventScroll: true }); }
+    }, true);
+    ['input', 'change', 'click'].forEach((x) => document.addEventListener(x, () => setTimeout(ver)));
+    setInterval(ver, 1000); ver();
+    return { faltam };
+  };
+
   const fixos = [];
   const vigia = (el, depois) => { // as ferramentas mudam .value diretamente: assim a lista acompanha
     const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');

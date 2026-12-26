@@ -944,6 +944,8 @@ addEventListener('beforeunload', ev => {
 
 // «Existem intervenções anteriores desta turma?» (ver escolas.js)
 const anterior = Object.fromEntries(['s1', 's2'].map(s => [s, ONREAL_anterior({ campos: [s + '-agrupamento', s + '-escola', s + '-turma'], depois: document.getElementById(s + '-nalunos').closest('.id-grid') })]));
+// Sem o cabeçalho completo, a grelha não abre (ver escolas.js)
+['s1', 's2'].forEach(s => ONREAL_cabecalho({ campos: [s + '-agrupamento', s + '-escola', s + '-turma'], data: s + '-data', n: s + '-nalunos', anterior: anterior[s], zonas: `#${s} .situacao-card, #${s} .likert, #${s}-btn-enviar` }));
 function dadosSessao(sess) {
   const prefix = sess + '-';
   const agrupamento = document.getElementById(prefix + 'agrupamento').value || '—';
