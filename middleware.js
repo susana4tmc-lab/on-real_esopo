@@ -4,11 +4,11 @@
 // Utilizadores da coordenação na variável PORTAL_USERS do Vercel:  utilizador:palavrapasse  separados por vírgulas.
 
 export const config = {
-  matcher: ['/dashboard.html', '/dashboard', '/api/dados', '/api/equipas', '/api/projeto', '/api/documentos', '/visor.html', '/visor', '/ajuda/gestao.mp4', '/ajuda/gestao.jpg'],
+  matcher: ['/dashboard.html', '/dashboard', '/api/dados', '/api/equipas', '/api/coordenacao', '/api/projeto', '/api/documentos', '/visor.html', '/visor', '/ajuda/gestao.mp4', '/ajuda/gestao.jpg'],
 };
 
-const EQUIPA = 'https://on-real-esopo.vercel.app/api/equipa';
-const confirmados = new Map(); // login de equipa confirmado → até quando (1 minuto)
+const QUEM = 'https://on-real-esopo.vercel.app/api/quem';
+const confirmados = new Map(); // login confirmado → { ate, tipo } (1 minuto)
 
 function pedirLogin() {
   return new Response('Acesso reservado às equipas do ON-RE@L.', {
@@ -52,15 +52,20 @@ export default async function middleware(request) {
   let cred;
   try { cred = lerCredenciais(auth); } catch { return pedirLogin(); }
   if (!cred) return pedirLogin();
-  if (utilizadores.has(cred.user) && utilizadores.get(cred.user) === cred.pass) return; // coordenação: tudo
-  // Login de uma equipa: entra no Dashboard, mas nunca na gestão das equipas.
-  if ((confirmados.get(auth) || 0) <= Date.now()) {
-    let r;
-    try { r = await fetch(EQUIPA, { headers: { Authorization: auth } }); } catch { r = { status: 502 }; }
-    if (r.status === 401) { confirmados.delete(auth); return pedirLogin(); }
-    if (r.status !== 200) return new Response('Não foi possível confirmar o login. Tenta daqui a pouco.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  // Os logins mudam-se em Gestão do projeto → Equipas. A lista do Vercel é a chave de reserva.
+  let tipo = confirmados.get(auth)?.ate > Date.now() && confirmados.get(auth).tipo;
+  if (!tipo) {
+    let r, falha;
+    try { r = await fetch(QUEM, { headers: { Authorization: auth }, signal: AbortSignal.timeout(5000) }); if (r.status === 200) tipo = (await r.json()).tipo; else falha = true; } catch { falha = true; }
+    if (falha) {
+      if (utilizadores.has(cred.user) && utilizadores.get(cred.user) === cred.pass) return;
+      return new Response('Não foi possível confirmar o login. Tenta daqui a pouco.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    }
+    if (tipo !== 'coordenacao' && tipo !== 'equipa') { confirmados.delete(auth); return pedirLogin(); }
     if (confirmados.size > 500) confirmados.clear();
-    confirmados.set(auth, Date.now() + 60000);
+    confirmados.set(auth, { ate: Date.now() + 60000, tipo });
   }
-  if (new URL(request.url).pathname.replace(/\/+$/, '').toLowerCase().match(/^\/api\/(equipas|projeto|documentos)/)) return new Response('{"erro":"Só para a coordenação."}', { status: 403, headers: { 'Content-Type': 'application/json' } });
+  if (tipo === 'coordenacao') return; // vê tudo
+  // Login de uma equipa: entra no Dashboard, mas nunca na gestão.
+  if (new URL(request.url).pathname.replace(/\/+$/, '').toLowerCase().match(/^\/api\/(equipas|coordenacao|projeto|documentos)/)) return new Response('{"erro":"Só para a coordenação."}', { status: 403, headers: { 'Content-Type': 'application/json' } });
 }

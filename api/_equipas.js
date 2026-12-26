@@ -38,16 +38,36 @@ export function novaSenha() {
 export const paraId = (nome) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
 
-// Quem fez o pedido: a coordenação (vê tudo), uma equipa ativa, ou ninguém.
-export async function quemPede(auth = '') {
+// Logins da nossa equipa, geridos em Gestão do projeto → Equipas (tabela «coordenacao»).
+// gestao: true entra em tudo; false entra só no Portal.
+export const LOGIN = /^[a-z0-9][a-z0-9._@-]{2,39}$/;
+export const ANTIGOS = '*antigos'; // linha que diz se os logins antigos do Portal (no Vercel) ainda entram
+export async function pessoa(id) {
+  if (!LOGIN.test(id) && id !== ANTIGOS) return undefined;
+  try { return (await rest('coordenacao?select=*&id=eq.' + encodeURIComponent(id)))[0]; }
+  catch (e) { if (e.status === 404) return undefined; throw e; } // tabela ainda por criar
+}
+const limpa = (t) => t.trim().replace(/^["']|["']$/g, '');
+export const principais = () => limpa(process.env.PORTAL_USERS || '').split(',').map((p) => { const k = p.indexOf(':'); return k > 0 ? [limpa(p.slice(0, k)), limpa(p.slice(k + 1))] : null; }).filter((x) => x && x[1]);
+
+// Quem fez o pedido: a coordenação (vê tudo), alguém da nossa equipa só com o Portal, uma equipa ativa, ou ninguém.
+// «recusado»: o login existe na tabela, mas está suspenso ou a palavra-passe é outra. A do Vercel deixa de contar.
+export async function quemPede(auth = '', comRecusa = false) {
   if (!auth.startsWith('Basic ')) return null;
   const par = Buffer.from(auth.slice(6), 'base64').toString('utf8'), i = par.indexOf(':');
   if (i < 0) return null;
-  const user = par.slice(0, i).trim(), pass = par.slice(i + 1), limpa = (t) => t.trim().replace(/^["']|["']$/g, '');
-  for (const p of limpa(process.env.PORTAL_USERS || '').split(',')) {
-    const k = p.indexOf(':');
-    if (k > 0 && limpa(p.slice(0, k)) === user && limpa(p.slice(k + 1)) === pass && pass) return { coordenacao: true };
-  }
+  const user = par.slice(0, i).trim(), pass = par.slice(i + 1);
+  let falha;
+  try {
+    const c = await pessoa(user.toLowerCase());
+    if (c) {
+      if (!c.ativa || !confere(pass.trim(), c.senha)) return comRecusa ? { recusado: true } : null;
+      return c.gestao ? { coordenacao: true, id: c.id } : { interno: true, id: c.id };
+    }
+  } catch (e) { falha = e; }
+  // Sem base de dados, o login principal continua a abrir: é a chave de reserva.
+  if (pass && principais().some(([u, s]) => u === user && s === pass)) return { coordenacao: true, id: user };
+  if (falha) throw falha;
   const e = await procura(user.toLowerCase());
   return e?.ativa && confere(pass.trim(), e.senha) ? { equipa: e } : null;
 }

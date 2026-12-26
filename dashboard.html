@@ -100,6 +100,11 @@
   .eq ul { list-style: none; margin: 10px 0; font-size: .88rem; line-height: 1.8; }
   .eq .ac { display: flex; gap: 8px; flex-wrap: wrap; }
   .eq .ac button { padding: 8px 14px; border: 1.5px solid var(--borda); border-radius: 8px; background: white; color: var(--roxo); font: 700 .82rem 'Segoe UI', system-ui, sans-serif; cursor: pointer; }
+  .co-p { font-size: .88rem; line-height: 1.55; margin: 6px 0; }
+  .co-h { font-size: 1.05rem; color: var(--roxo); text-align: left; margin: 26px 0 12px; }
+  .co-n { margin: 14px 0; background: var(--cinza-c); } .co-n label { min-width: 170px; } .eq .co-n select { padding: 10px 8px; font-size: 1rem; }
+  .co-l { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--borda); font-size: .92rem; }
+  .co-l small { display: block; color: var(--cinza); font-size: .82rem; margin-top: 2px; } .co-l.fora b { text-decoration: line-through; color: var(--cinza); }
   .eq .ac .perigo { color: var(--vermelho); }
   .cxg { background: white; border: 1px solid var(--borda); border-radius: 12px; padding: 20px 22px; margin-bottom: 16px; }
   .cxg h2 { color: var(--roxo); font-size: 1.2rem; margin-bottom: 10px; } .cxg h3 { font-size: 1rem; margin: 16px 0 8px; } .cxg p { margin: 8px 0; line-height: 1.5; }
@@ -365,6 +370,13 @@
     </div>
   </main>
   <main id="p-equipas" hidden>
+    <section class="eq" id="co"><h2>🔐 A nossa equipa: quem entra</h2>
+      <p class="co-p">Cada colega deve ter o seu login. Se alguém sair, suspendes só o dela, sem mudar o dos outros.</p>
+      <div id="co-lista"><p class="co-p">A carregar...</p></div>
+      <form class="nova co-n" id="co-f" hidden><label>Nome<input id="co-nome" maxlength="80" placeholder="ex.: Maria Silva" autocomplete="off" required></label><label>Login<input id="co-id" maxlength="40" placeholder="ex.: maria.silva" autocomplete="off" autocapitalize="none" spellcheck="false" required></label><label>Entra em<select id="co-g"><option value="">Só no Portal</option><option value="1">Portal e Gestão do projeto</option></select></label><button class="filtrar-btn">+ Criar login</button></form>
+      <p id="co-erro" class="eq-erro" role="alert" hidden></p>
+      <div id="co-ant"></div></section>
+    <h2 class="co-h">Equipas de fora e escolas</h2>
     <form class="nova" id="nova"><label>Nome da nova equipa<input id="nova-nome" maxlength="80" placeholder="ex.: UCC Odivelas" autocomplete="off" required></label><button class="filtrar-btn">+ Adicionar equipa</button></form>
     <p id="eq-erro" class="eq-erro" role="alert" hidden></p>
     <div id="eq-origem" hidden></div>
@@ -411,7 +423,7 @@
 </div>
   <dialog id="ed" aria-labelledby="ed-t"><h2 id="ed-t"></h2><p><b>Três passos:</b> 1. o nome do agrupamento; 2. cada escola; 3. as turmas, com o nome que a escola lhes dá. No fim, «Guardar».<br>Nas sessões, escola e turma passam a escolher-se numa lista.</p><div id="ed-lista"></div><p id="ed-erro" class="eq-erro" role="alert" hidden></p><button type="button" class="limpar-btn" id="ed-mais">+ Acrescentar agrupamento</button> <button type="button" class="filtrar-btn" id="ed-guarda">Guardar</button> <button type="button" class="limpar-btn" id="ed-fecha">Fechar</button></dialog>
   <dialog id="fl" aria-labelledby="fl-t"><form id="fl-f"><h2 id="fl-t">Trocar o formulário dos pais</h2><p>É o que abre no botão «Quero ser avisado» dos e-mails. Os e-mails já enviados continuam a abrir o antigo.</p><label for="fl-l">Link do formulário novo</label><input id="fl-l" type="url" required autocomplete="off"><p id="fl-e" class="eq-erro" role="alert" hidden></p><button class="filtrar-btn">Guardar</button> <button type="button" class="limpar-btn" id="fl-x">Cancelar</button></form></dialog>
-  <dialog id="cred" aria-labelledby="cred-t"><h2 id="cred-t"></h2><p>Copia agora esta mensagem e envia-a à equipa. <b>A palavra-passe só aparece esta vez.</b> Se se perder, crias outra.</p><pre id="cred-msg"></pre><button type="button" class="filtrar-btn" id="cred-copia">📋 Copiar a mensagem</button> <button type="button" class="limpar-btn" id="cred-fecha">Fechar</button></dialog>
+  <dialog id="cred" aria-labelledby="cred-t"><h2 id="cred-t"></h2><p>Copia agora esta mensagem e envia-a <span id="cred-a">à equipa</span>. <b>A palavra-passe só aparece esta vez.</b> Se se perder, crias outra.</p><pre id="cred-msg"></pre><button type="button" class="filtrar-btn" id="cred-copia">📋 Copiar a mensagem</button> <button type="button" class="limpar-btn" id="cred-fecha">Fechar</button></dialog>
 </div>
 
 <script src="/turmas.js"></script>
@@ -653,6 +665,7 @@ Object.keys(PAGINAS).forEach(b => $e(b).onclick = () => {
   if (b !== 'g-ajuda') $e('vd').pause();
   if (b === 'g-rel') enchAnos();
   if (b === 'g-docs') carregaDocs();
+  if (b === 'g-equipas') carregarCo();
 });
 document.querySelectorAll('.vd-c button').forEach(b => b.onclick = () => { const v = $e('vd'), vai = () => { v.currentTime = +b.dataset.t; v.play().catch(() => {}); }; if (v.readyState) vai(); else { v.addEventListener('loadedmetadata', vai, { once: true }); v.load(); } });
 async function pedirEquipas(corpo) {
@@ -695,7 +708,7 @@ function renderEquipas() {
   }).join('');
 }
 function mostrarCredenciais(e, senha) {
-  $e('cred-t').textContent = 'Acesso da equipa ' + e.nome;
+  $e('cred-t').textContent = 'Acesso da equipa ' + e.nome; $e('cred-a').textContent = 'à equipa';
   $e('cred-msg').textContent = `Acesso ao Portal ON-RE@L\n\nPortal: https://portal-on-real.vercel.app/\nLogin: ${e.id}\nPalavra-passe: ${senha}\n\nAo entrar pela primeira vez, abram «A minha equipa» e liguem o vosso formulário e as vossas escolas.\nCom o mesmo login, «Os nossos dados» abre o Dashboard com as sessões das vossas escolas.\nEste acesso é só da vossa equipa: não o partilhem com outras.`;
   $e('cred').showModal();
 }
@@ -727,7 +740,54 @@ function editarEscolas(e) {
 }
 $e('ed-mais').onclick = () => poeAgr({ agrupamento: '', escolas: [] }).querySelector('input').focus();
 $e('ed-fecha').onclick = () => $e('ed').close();
-$e('cred-fecha').onclick = () => { $e('cred').close(); $e('cred-msg').textContent = ''; };
+$e('cred-fecha').onclick = () => { $e('cred').close(); };
+$e('cred').addEventListener('close', () => { $e('cred-msg').textContent = ''; if (coEu) location.reload(); });
+
+// ── Logins da nossa equipa ──
+let coEu = false; // mudou a palavra-passe com que está a trabalhar: ao fechar, o navegador pede a nova
+async function pedirCo(corpo) {
+  const r = await fetch('/api/coordenacao', corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-ONREAL': '1' }, body: JSON.stringify(corpo) } : {});
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.erro || 'Não foi possível. Tenta daqui a pouco.'); return d;
+}
+const erroCo = m => { $e('co-erro').textContent = m || ''; $e('co-erro').hidden = !m; };
+let coD;
+async function carregarCo() {
+  try { coD = await pedirCo(); } catch (x) { $e('co-lista').innerHTML = ''; return erroCo(x.message); }
+  const lin = (p, b) => `<div class="co-l${p.ativa ? '' : ' fora'}" data-id="${esc(p.id)}"><div><b>${esc(p.nome)}</b>${p.id === coD.eu ? ' <span class="badge badge-verd">És tu</span>' : ''}${p.ativa ? '' : ' <span class="badge badge-verm">Já não entra</span>'}<small>Login: ${esc(p.id)} · ${p.gestao ? 'Portal e Gestão do projeto' : 'Só o Portal'}</small></div><div class="ac">${b}</div></div>`;
+  const S = '<button data-c="senha">🔑 Nova palavra-passe</button>';
+  $e('co-lista').innerHTML = coD.principais.map(u => lin({ id: u, nome: 'Login principal', ativa: true, gestao: true }, S)).join('')
+    + [...coD.pessoas].sort((a, b) => b.ativa - a.ativa).map(p => lin(p, !p.ativa ? '<button data-c="ativa">▶ Voltar a deixar entrar</button>' : S + (p.id === coD.eu ? '' : `<button data-c="gestao">${p.gestao ? 'Passar a só Portal' : 'Dar acesso à Gestão'}</button><button class="perigo" data-c="ativa">⏸ Suspender</button>`))).join('');
+  $e('co-f').hidden = false;
+  $e('co-ant').innerHTML = coD.antigos ? '<div class="co-l"><div><b>Logins antigos do Portal</b><small>São os que já existiam, comuns à equipa. Ainda entram no Portal. Quando cada colega tiver o seu, desliga-os.</small></div><div class="ac"><button class="perigo" data-c="antigos">Desligar os antigos</button></div></div>'
+    : '<div class="co-l fora"><div><b>Logins antigos do Portal</b> <span class="badge badge-verm">Desligados</span><small>Só entra quem está nesta lista.</small></div><div class="ac"><button data-c="antigos">Voltar a ligar</button></div></div>';
+}
+function mostrarCo(p, senha) {
+  $e('cred-t').textContent = 'Acesso de ' + p.nome; $e('cred-a').textContent = 'à pessoa';
+  $e('cred-msg').textContent = `Acesso ao ON-RE@L\n\nPortal: https://portal-on-real.vercel.app/${p.gestao ? '\nGestão do projeto: https://on-real-esopo.vercel.app/dashboard.html' : ''}\nLogin: ${p.id}\nPalavra-passe: ${senha}\n\nEste acesso é só teu: não o partilhes.`;
+  $e('cred').showModal();
+}
+$e('co-nome').oninput = () => { if (!$e('co-id').dataset.meu) $e('co-id').value = (t => [t[0], t.length > 1 && t.at(-1)].filter(Boolean).join('.'))($e('co-nome').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim().split(/ +/)); };
+$e('co-id').oninput = ev => { ev.target.dataset.meu = ev.target.value ? 1 : ''; };
+$e('co-f').onsubmit = async ev => {
+  ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; erroCo();
+  try { const d = await pedirCo({ acao: 'criar', nome: $e('co-nome').value, id: $e('co-id').value, gestao: !!$e('co-g').value }); ev.target.reset(); $e('co-id').dataset.meu = ''; mostrarCo(d.pessoa, d.senha); await carregarCo(); }
+  catch (x) { erroCo(x.message); } finally { b.disabled = false; }
+};
+$e('co').onclick = async ev => {
+  const b = ev.target.closest('button[data-c]'); if (!b) return;
+  const a = b.dataset.c, id = b.closest('.co-l').dataset.id, p = coD.pessoas.find(x => x.id === id) || { id, nome: 'Login principal', ativa: true, gestao: true }, eu = id === coD.eu;
+  const t = a === 'senha' ? `Criar uma palavra-passe nova para ${p.nome}? A antiga deixa de funcionar.` + (eu ? ' É a que estás a usar: guarda bem a nova, porque só aparece uma vez.' : '')
+    : a === 'antigos' ? (coD.antigos ? 'Desligar os logins antigos? Quem ainda os usa deixa de entrar no Portal, dentro de cerca de um minuto.' : 'Voltar a deixar entrar com os logins antigos?')
+    : a === 'gestao' ? (p.gestao ? `${p.nome} deixa de entrar na Gestão do projeto. Continua a entrar no Portal.` : `Dar a ${p.nome} acesso à Gestão do projeto? Passa a ver os dados de todas as equipas e a poder mudar logins.`)
+    : p.ativa ? `Suspender ${p.nome}? Deixa de entrar, dentro de cerca de um minuto.` : '';
+  if (t && !confirm(t)) return;
+  b.disabled = true; erroCo();
+  try {
+    const d = await pedirCo({ acao: a, id, ativa: a === 'antigos' ? !coD.antigos : !p.ativa, gestao: !p.gestao });
+    if (d.senha) { coEu = eu; mostrarCo(d.pessoa, d.senha); }
+    if (!coEu) await carregarCo();
+  } catch (x) { erroCo(x.message); b.disabled = false; }
+};
 $e('cred-copia').onclick = async ev => { const b = ev.currentTarget; try { await navigator.clipboard.writeText($e('cred-msg').textContent); b.textContent = '✓ Copiada'; } catch (x) { getSelection().selectAllChildren($e('cred-msg')); b.textContent = 'Está selecionada: copia'; } setTimeout(() => b.textContent = '📋 Copiar a mensagem', 3000); };
 $e('nova').onsubmit = async ev => {
   ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; erroEquipas();

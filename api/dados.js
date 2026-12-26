@@ -22,7 +22,7 @@ export default async function handler(req, res) {
 
   let quem;
   try { quem = await quemPede(req.headers.authorization); } catch (e) { console.error(e); return res.status(502).json({ erro: 'Sem ligação à base de dados' }); }
-  if (!quem) return res.status(401).json({ erro: 'Login errado ou suspenso' });
+  if (!quem?.coordenacao && !quem?.equipa) return res.status(401).json({ erro: 'Login errado ou suspenso' });
   const eq = quem.equipa;
   if (req.query.tabela === 'eu') return res.status(200).json(eq ? { equipa: { id: eq.id, nome: eq.nome, escolas: eq.escolas || [] } } : { coordenacao: true });
 
